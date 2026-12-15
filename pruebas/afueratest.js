@@ -174,7 +174,7 @@ const conNumero = t => /-?\d+\s*°|km\/h/.test(t);
       const e = document.querySelector('#screen .fade'); return !!(e && e.__marca); });
     ok(quieta, 'la bienvenida no se redibuja sola cuando llegan los datos de afuera');
     /* Y al entrar, lo que llegó mientras tanto está. */
-    await t.p.getByText('Ya tengo cuenta · entrar').click();
+    await t.p.getByRole('button', { name: 'Empezar', exact: true }).click();
     await t.p.fill('#inNombre', 'Socio Prueba');
     await t.p.getByText('Entrar a la app').click();
     await t.p.waitForTimeout(400);

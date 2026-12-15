@@ -105,7 +105,7 @@ begin
   select hash into v_h from codigos where dni = '70000001';
   perform _ok(v_h <> v_cod and v_h like '$2%',
      'EL CÓDIGO NO SE GUARDA: en la base hay un hash bcrypt, no los seis dígitos');
-  perform _ok(v_h <> crypt('000000', v_h) or v_cod = '000000', 'y el hash no vale para cualquier código');
+  perform _ok(v_h <> extensions.crypt('000000', v_h) or v_cod = '000000', 'y el hash no vale para cualquier código');
 
   select vence_en into t0 from codigos where dni = '70000001';
   perform _ok(t0 > now() + interval '9 minutes' and t0 < now() + interval '11 minutes',

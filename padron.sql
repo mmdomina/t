@@ -2,7 +2,7 @@
 --  TRISQUELIA · EL ALTA DE SOCIOS
 -- ============================================================
 --  Se pega DESPUÉS de `esquema.sql`, en el mismo SQL Editor.
---  Usa `recortar()`, que vive allá.
+--  Usa `recortar()` y `cerrar_puertas()`, que viven allá.
 --
 --  QUÉ PROBLEMA RESUELVE
 --  Hoy cualquiera con el código de una ronda se suma con el nombre
@@ -68,7 +68,33 @@ end $$;
 --  `crypt()` y `gen_salt('bf')` vienen de acá. Se usa para el código
 --  de seis dígitos y para la clave de la cuenta: ninguno de los dos
 --  se guarda nunca en claro.
-create extension if not exists pgcrypto;
+--
+--  Vive en su propio esquema, `extensions`, y no en `public`: en `public`
+--  sus funciones nacían con `execute` para todos, y la Data API podía
+--  llamarlas. Acá nadie de afuera tiene `usage`, y las funciones del alta
+--  las llaman con nombre completo (`extensions.crypt`).
+--
+--  Si ya estaba en `public` (hasta la v27), se muda. Si el dueño de la base
+--  no puede mudarla —en Neon sus funciones pueden ser del administrador—,
+--  se borra y se vuelve a crear: pgcrypto no guarda datos, no se pierde nada.
+create schema if not exists extensions;
+revoke all on schema extensions from public, anonymous, authenticated;
+
+do $$
+declare v_esq text;
+begin
+  select extnamespace::regnamespace::text into v_esq
+    from pg_extension where extname = 'pgcrypto';
+  if v_esq is not null and v_esq <> 'extensions' then
+    begin
+      alter extension pgcrypto set schema extensions;
+    exception when insufficient_privilege then
+      drop extension pgcrypto;
+    end;
+  end if;
+end $$;
+
+create extension if not exists pgcrypto with schema extensions;
 
 -- ============================================================
 --  LAS TABLAS
@@ -174,7 +200,7 @@ create or replace function codigo_nuevo() returns text
 language sql as $$
   select lpad((((get_byte(b,0)::int << 16) | (get_byte(b,1)::int << 8) | get_byte(b,2)::int)
                % 1000000)::text, 6, '0')
-  from (select gen_random_bytes(3) as b) _
+  from (select extensions.gen_random_bytes(3) as b) _
 $$;
 revoke execute on function codigo_nuevo() from public, anonymous, authenticated;
 
@@ -219,7 +245,7 @@ revoke execute on function limite_ok(text) from public, anonymous, authenticated
 --  hecho, la respuesta: "este DNI tardó más, entonces es socio".
 create or replace function codigo_pedir(p_dni text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
   v_p   padron%rowtype;
@@ -233,14 +259,14 @@ begin
 
   if not limite_ok(v_dni) then
     -- Misma respuesta que un DNI que no existe: el freno no delata nada.
-    perform crypt(v_cod, gen_salt('bf', 8));
+    perform extensions.crypt(v_cod, extensions.gen_salt('bf', 8));
     return json_build_object('estado','nopadron');
   end if;
 
   select * into v_p from padron where dni = v_dni and activo;
 
   -- El trabajo caro, siempre, exista o no el socio.
-  v_h := crypt(v_cod, gen_salt('bf', 8));
+  v_h := extensions.crypt(v_cod, extensions.gen_salt('bf', 8));
 
   if v_p.dni is null then
     return json_build_object('estado','nopadron');
@@ -283,7 +309,7 @@ revoke execute on function codigo_pedir(text) from public, anonymous, authentica
 --  adivinara un código, todavía tiene que usarlo ya.
 create or replace function codigo_verificar(p_dni text, p_codigo text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
   v_c   codigos%rowtype;
@@ -295,14 +321,14 @@ begin
 
   if v_c.dni is null or v_c.vence_en < now() or v_c.intentos >= 5 then
     -- Se corre igual para que fallar cueste lo mismo que acertar.
-    perform crypt(coalesce(p_codigo,''), gen_salt('bf', 8));
+    perform extensions.crypt(coalesce(p_codigo,''), extensions.gen_salt('bf', 8));
     delete from codigos where dni = v_dni and (vence_en < now() or intentos >= 5);
     return json_build_object('error', 'ese código no sirve');
   end if;
 
   update codigos set intentos = intentos + 1 where dni = v_dni;
 
-  if v_c.hash <> crypt(coalesce(p_codigo,''), v_c.hash) then
+  if v_c.hash <> extensions.crypt(coalesce(p_codigo,''), v_c.hash) then
     return json_build_object('error', 'ese código no sirve');
   end if;
 
@@ -310,7 +336,7 @@ begin
   v_t := replace(gen_random_uuid()::text, '-', '');
   delete from codigos where dni = v_dni;
   insert into codigos (dni, hash, vence_en, intentos)
-  values (v_dni, crypt(v_t, gen_salt('bf', 8)), now() + interval '5 minutes', -1);
+  values (v_dni, extensions.crypt(v_t, extensions.gen_salt('bf', 8)), now() + interval '5 minutes', -1);
 
   return json_build_object('ok', true, 'ticket', v_t);
 end $$;
@@ -322,7 +348,7 @@ end $$;
 --  porque el servidor no confía en el teléfono.
 create or replace function cuenta_crear(p_dni text, p_ticket text, p_clave text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
   v_c   codigos%rowtype;
@@ -335,7 +361,7 @@ begin
 
   select * into v_c from codigos where dni = v_dni and intentos = -1;
   if v_c.dni is null or v_c.vence_en < now()
-     or v_c.hash <> crypt(coalesce(p_ticket,''), v_c.hash) then
+     or v_c.hash <> extensions.crypt(coalesce(p_ticket,''), v_c.hash) then
     return json_build_object('error', 'volvé a pedir el código');
   end if;
 
@@ -351,7 +377,7 @@ begin
   v_ll := replace(gen_random_uuid()::text,'-','') || replace(gen_random_uuid()::text,'-','');
 
   insert into cuentas (dni, llave, clave_hash, ultimo_visto)
-  values (v_dni, v_ll, crypt(p_clave, gen_salt('bf', 10)), now())
+  values (v_dni, v_ll, extensions.crypt(p_clave, extensions.gen_salt('bf', 10)), now())
   on conflict (dni) do update
     set llave = excluded.llave, clave_hash = excluded.clave_hash,
         borrado_en = null, ultimo_visto = now();
@@ -369,7 +395,7 @@ end $$;
 --  clave equivocada dan el mismo error y tardan lo mismo.
 create or replace function entrar(p_dni text, p_clave text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
   v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
   v_cu  cuentas%rowtype;
@@ -378,11 +404,11 @@ begin
   select * into v_cu from cuentas where dni = v_dni and borrado_en is null;
 
   if v_cu.dni is null then
-    perform crypt(coalesce(p_clave,''), gen_salt('bf', 10));
+    perform extensions.crypt(coalesce(p_clave,''), extensions.gen_salt('bf', 10));
     return json_build_object('error', 'no coinciden el DNI y la clave');
   end if;
 
-  if v_cu.clave_hash <> crypt(coalesce(p_clave,''), v_cu.clave_hash) then
+  if v_cu.clave_hash <> extensions.crypt(coalesce(p_clave,''), v_cu.clave_hash) then
     return json_build_object('error', 'no coinciden el DNI y la clave');
   end if;
 
@@ -406,7 +432,7 @@ create or replace function padron_cargar(
   p_dni text, p_apellido text, p_nombres text,
   p_mail text, p_tel text, p_tel_dudoso boolean, p_socio text
 ) returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
 begin
   if length(v_dni) < 7 then return json_build_object('error','DNI corto'); end if;
@@ -431,7 +457,7 @@ revoke execute on function padron_cargar(text,text,text,text,text,boolean,text)
 --  la persona cambia después.
 create or replace function habilitar_contacto(p_dni text, p_mail text, p_tel text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
 begin
   update padron set mail = lower(recortar(p_mail,120)),
@@ -447,7 +473,7 @@ revoke execute on function habilitar_contacto(text,text,text)
 --  Baja lógica, siempre. El socio que se va deja de poder entrar,
 --  pero sus tarjetas siguen siendo la prueba de las vueltas que jugó.
 create or replace function socio_baja(p_dni text) returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_dni text := regexp_replace(coalesce(p_dni,''), '\D', '', 'g');
 begin
   update padron  set activo = false     where dni = v_dni;
@@ -461,7 +487,7 @@ revoke execute on function socio_baja(text) from public, anonymous, authenticate
 --  Códigos muertos y libro de pedidos viejo. Lo puede correr la
 --  Function por reloj, una vez por día, o el club a mano.
 create or replace function limpiar_alta() returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_c int; v_p int;
 begin
   delete from codigos where vence_en < now() - interval '1 hour';
@@ -491,14 +517,9 @@ alter table pedidos enable row level security;
 revoke all on padron, cuentas, codigos, pedidos from anonymous, authenticated;
 revoke all on sequence pedidos_id_seq from anonymous, authenticated;
 
---  Y el cierre: se revoca TODO y se devuelven sólo las tres que el
---  teléfono necesita. `codigo_pedir` NO está en esta lista a
---  propósito: ésa la llama la Function del servidor, con su propia
---  conexión, y el teléfono no la alcanza nunca.
-revoke execute on function codigo_verificar(text,text) from public, anonymous, authenticated;
-revoke execute on function cuenta_crear(text,text,text) from public, anonymous, authenticated;
-revoke execute on function entrar(text,text)            from public, anonymous, authenticated;
-
-grant execute on function codigo_verificar(text,text) to anonymous;
-grant execute on function cuenta_crear(text,text,text) to anonymous;
-grant execute on function entrar(text,text)            to anonymous;
+--  Y el cierre: se revoca TODO y se devuelven sólo las puertas de la app,
+--  de los tres archivos, con `cerrar_puertas()` (vive en `esquema.sql`).
+--  Las de acá son tres: `codigo_verificar`, `cuenta_crear` y `entrar`.
+--  `codigo_pedir` NO está a propósito: ésa la llama la Function del
+--  servidor, con su propia conexión, y el teléfono no la alcanza nunca.
+select cerrar_puertas();

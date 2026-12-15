@@ -760,7 +760,11 @@ psql -d t -f pruebas/altatest.sql           # el alta de socios              (69
 psql -d t -f club.sql
 psql -d t -f club.sql                       # el panel también es idempotente
 psql -d t -f pruebas/clubtest.sql           # avisos y estado de cancha      (78 ✓)
+psql -d t -f esquema.sql                    # otra vez: no les saca los permisos a los otros dos
+psql -d t -f pruebas/limitestest.sql        # límites, tope por hora, puertas (110 ✓)
 ```
+
+Para una base que ya anda (Neon), la v28 se aplica pegando `seguridad-v28.sql` una vez.
 
 Los roles los crea el propio `esquema.sql` si faltan, así que no hay que crearlos a mano.
 `padron.sql` va **después** de `esquema.sql` porque le usa `recortar()`.
@@ -890,6 +894,20 @@ firmada. Se mudó con la base vacía a propósito: con los 123 socios cargados h
 migración de datos personales en vez de un botón. Se pierden unos 100 ms de distancia, que en una
 app que juega sin señal y sincroniza cada seis segundos no se notan.
 
+**La v28 (15/12/2026)**, armada para la demo y la seguridad:
+- **A quién marcás se elige en cualquier hoyo**, desde la hoja Grupo (`bloqueMarcar()`), y ahí se
+  completan los hoyos ya jugados de esa tarjeta (`completarOtro()`). Cambiar de jugador con hoyos
+  anotados pide confirmar y vacía `OTRO`. La prueba del 21/11 no cruzaba por esto.
+- **Torneo deja elegir 9/18 y la salida** en el arranque (antes sólo Práctica).
+- **Seguridad en la app**: el botón "marcarlo" manda la posición (`elegirAQuienMarcoN(k)`), nunca
+  el id; lo que llega del servidor pasa por `jugadoresSanos()` y `anotSana()` con las mismas reglas
+  que `esquema.sql`; un rechazo definitivo (400…) se saca de la cola en vez de trabarla; `rpc()`
+  deja el mensaje del servidor en `e.detalle`.
+- **Diseño**: avisos de dos renglones que duran según el largo; lejos de la cancha se ven las
+  yardas de la tarjeta desde el tee; en el panel va primero lo que funciona y los dibujos juntos
+  bajo "Lo que viene"; el inicio dice "Empezar" y el alta de socio queda como secundaria.
+- **El bloque "Apuestas del grupo" sigue igual a propósito**: se decide con Mauro.
+
 **Lo próximo, en orden:**
 
 1. **Jugar 18 hoyos con el modo prueba prendido.** Es el paso que sigue pendiente desde el
@@ -916,7 +934,7 @@ teléfono de Mauro, sin repartir llaves. La condición que se propone para abrir
 una sola y concreta: **que salga limpia una vuelta de 18 hoyos con dos teléfonos.** (Si estás
 leyendo esto después de esa fecha, lo que la comisión haya dicho va acá.) Desde la v27, el que
 escanea el QR ve primero cómo agregarla al teléfono: para la demo alcanza con "Ahora no, seguir en
-el navegador" y después "Ya tengo cuenta · entrar". La reunión se corrió
+el navegador" y después "Empezar" (desde la v28; antes era "Ya tengo cuenta · entrar"). La reunión se corrió
 a más adelante en la semana. La v25 se publicó el 26/10 a la noche, y la v26 —la que saca lo
 inventado de todas las pantallas— es la que conviene tener arriba para la reunión: si alguien
 escanea el QR, recorre la app solo. El PDF y el guion se rehacen contra la v26. El PDF y la lista de lo que el

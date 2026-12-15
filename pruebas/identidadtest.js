@@ -84,7 +84,7 @@ const pantalla = p => p.evaluate(() =>
 
   /* ══ 2 · Ningún atajo entra sin nombre ═════════════════════════════ */
   console.log('\n2. Ningún atajo entra sin nombre');
-  await t1.p.evaluate(() => skipOnb());          // "Ya tengo cuenta · entrar"
+  await t1.p.evaluate(() => skipOnb());          // "Empezar" (v28)
   await t1.p.waitForTimeout(150);
   ok(await t1.p.evaluate(() => S.onboarded === false), 'el atajo no abre la app');
   const pide = await pantalla(t1.p);

@@ -29,19 +29,19 @@ begin
   delete from rondas where codigo in ('TEST01','TEST02','VIEJA1');
 
   -- ---------- 1. una ronda normal sigue andando ----------
-  j  := ronda_abrir('TEST01','Trisquelia','9 hoyos',18,true,'ja','Mauro','MD',7.4,7,'mixta');
+  j  := ronda_abrir('TEST01','Trisquelia','9 hoyos',18,true,'ja-TEST01','Mauro','MD',7.4,7,'mixta');
   ka := j->>'llave';
   perform _ok(j->'ronda'->>'codigo' = 'TEST01', 'se abre una ronda');
   perform _ok((j->>'borrada')::boolean = false, 'una ronda nueva no viene marcada como borrada');
   perform _ok(ka is not null and length(ka) = 64, 'el que abre recibe su llave');
 
-  j  := ronda_unirse('TEST01','jb','Félix','FC',12.0,12,'mixta');
+  j  := ronda_unirse('TEST01','jb-TEST01','Félix','FC',12.0,12,'mixta');
   kb := j->>'llave';
   perform _ok(json_array_length(j->'jugadores') = 2, 'se suma el segundo jugador');
   perform _ok(kb is not null and kb <> ka, 'y recibe una llave distinta de la del primero');
 
-  perform anotar('TEST01',ka,'ja','ja',1,4,2,0,0,'fw');
-  perform anotar('TEST01',ka,'ja','jb',1,5,2,0,0,'fw');   -- el marcador anota la de otro
+  perform anotar('TEST01',ka,'ja-TEST01','ja-TEST01',1,4,2,0,0,'fw');
+  perform anotar('TEST01',ka,'ja-TEST01','jb-TEST01',1,5,2,0,0,'fw');   -- el marcador anota la de otro
   j := ronda_estado('TEST01', null);
   perform _ok(json_array_length(j->'anotaciones') = 2, 'entran las dos anotaciones del cruce');
 
@@ -69,11 +69,11 @@ begin
               'y vienen con borrado_en, para que el teléfono las saque');
 
   -- ---------- 4. nadie escribe en una ronda borrada ----------
-  j := anotar('TEST01',ka,'ja','ja',2,4,2,0,0,'fw');
+  j := anotar('TEST01',ka,'ja-TEST01','ja-TEST01',2,4,2,0,0,'fw');
   perform _ok(j->>'error' is not null, 'anotar rebota en una ronda borrada');
-  j := ronda_unirse('TEST01','jc','Otro','OT',20,20,'mixta');
+  j := ronda_unirse('TEST01','jc-TEST01','Otro','OT',20,20,'mixta');
   perform _ok(j->>'error' is not null, 'no se puede entrar a una ronda borrada');
-  j := ronda_abrir('TEST01','Trisquelia','9 hoyos',18,true,'jd','X','XX',10,10,'mixta');
+  j := ronda_abrir('TEST01','Trisquelia','9 hoyos',18,true,'jd-TEST01','X','XX',10,10,'mixta');
   perform _ok(j->>'error' = 'ese código está ocupado',
               'no se resucita una ronda borrada reusando el código');
 
@@ -88,7 +88,7 @@ begin
   perform _ok(j->>'error' is not null, 'restaurar una ronda viva avisa que no está borrada');
 
   -- ---------- 6. la limpieza de los 30 días no destruye ----------
-  perform ronda_abrir('VIEJA1','Trisquelia','9 hoyos',18,false,'jv','V','VV',10,10,'mixta');
+  perform ronda_abrir('VIEJA1','Trisquelia','9 hoyos',18,false,'jv-VIEJA1','V','VV',10,10,'mixta');
   update rondas set creada = now() - interval '40 days' where codigo = 'VIEJA1';
   n := limpiar_rondas_viejas();
   perform _ok(n >= 1, 'limpiar_rondas_viejas marca la ronda de 40 días');
@@ -111,9 +111,9 @@ begin
               'anonymous puede anotar');
   perform _ok(not has_function_privilege('anonymous','borrar_ronda(text)','execute'),
               'anonymous NO puede borrar rondas');
-  perform _ok(not has_function_privilege('anonymous','purgar_borradas(int)','execute'),
+  perform _ok(not has_function_privilege('anonymous','purgar_borradas(int,int)','execute'),
               'anonymous NO puede purgar');
-  perform _ok(not has_function_privilege('public','purgar_borradas(int)','execute'),
+  perform _ok(not has_function_privilege('public','purgar_borradas(int,int)','execute'),
               'public tampoco puede purgar (la trampa de Postgres)');
   perform _ok(not has_function_privilege('anonymous','llave_nueva()','execute'),
               'anonymous NO puede fabricarse una llave');
@@ -140,66 +140,66 @@ begin
   perform _ok(j->'jugadores'->0->>'id' is not null,
               '(el id sí se ve: hace falta para el cruce)');
 
-  perform _ok((anotar('TEST01','llave-inventada','ja','ja',3,9,0,0,0,'fw'))->>'error' = 'no sos vos',
+  perform _ok((anotar('TEST01',repeat('0',64),'ja-TEST01','ja-TEST01',3,9,0,0,0,'fw'))->>'error' = 'no sos vos',
               'ADVERSARIO · no puede anotar con una llave inventada');
-  perform _ok((anotar('TEST01',null,'ja','ja',3,9,0,0,0,'fw'))->>'error' = 'no sos vos',
+  perform _ok((anotar('TEST01',null,'ja-TEST01','ja-TEST01',3,9,0,0,0,'fw'))->>'error' = 'no sos vos',
               'ADVERSARIO · ni sin llave');
-  perform _ok((anotar('TEST01',kb,'ja','ja',3,9,0,0,0,'fw'))->>'error' = 'no sos vos',
+  perform _ok((anotar('TEST01',kb,'ja-TEST01','ja-TEST01',3,9,0,0,0,'fw'))->>'error' = 'no sos vos',
               'ADVERSARIO · ni con la llave de OTRO jugador de la ronda');
-  select golpes into v from anotaciones where ronda='TEST01' and de='ja' and por='ja' and hoyo=1;
+  select golpes into v from anotaciones where ronda='TEST01' and de='ja-TEST01' and por='ja-TEST01' and hoyo=1;
   perform _ok(v = 4, 'y el score que había sigue intacto');
 
   --  Suplantación: pisarle el nombre y el handicap a alguien que ya está.
-  j := ronda_unirse('TEST01','ja','NO SOY YO','ZZ',54,54,'negras');
+  j := ronda_unirse('TEST01','ja-TEST01','NO SOY YO','ZZ',54,54,'negras');
   perform _ok(j->>'error' is not null,
               'ADVERSARIO · no puede reescribir a un jugador que ya tiene llave');
-  perform _ok((select nombre from jugadores where id='ja') = 'Mauro',
+  perform _ok((select nombre from jugadores where id='ja-TEST01') = 'Mauro',
               'el nombre del jugador quedó como estaba');
-  perform _ok((select index_hcp from jugadores where id='ja') = 7.4,
+  perform _ok((select index_hcp from jugadores where id='ja-TEST01') = 7.4,
               'y su handicap también');
   --  Y tampoco por la puerta de ronda_abrir con un código propio.
-  j := ronda_abrir('TEST02','Trisquelia','9 hoyos',18,true,'ja','NO SOY YO','ZZ',54,54,'negras');
+  j := ronda_abrir('TEST02','Trisquelia','9 hoyos',18,true,'ja-TEST01','NO SOY YO','ZZ',54,54,'negras');
   perform _ok(j->>'error' is not null, 'ADVERSARIO · ni entrando por ronda_abrir con otro código');
-  perform _ok((select index_hcp from jugadores where id='ja') = 7.4, 'el handicap sigue intacto');
+  perform _ok((select index_hcp from jugadores where id='ja-TEST01') = 7.4, 'el handicap sigue intacto');
 
   --  Cerrar la ronda de otro era gratis.
-  perform _ok((ronda_cerrar('TEST01','llave-inventada'))->>'error' is not null,
+  perform _ok((ronda_cerrar('TEST01',repeat('0',64)))->>'error' is not null,
               'ADVERSARIO · no puede cerrarle la ronda al grupo');
   perform _ok((select not cerrada from rondas where codigo='TEST01'), 'la ronda sigue abierta');
 
   --  Marcar por otro.
-  perform _ok((marcar_a('TEST01','llave-inventada','ja','jb'))->>'error' is not null,
+  perform _ok((marcar_a('TEST01',repeat('0',64),'ja-TEST01','jb-TEST01'))->>'error' is not null,
               'ADVERSARIO · no puede decidir a quién marca otro');
 
   --  Inventar jugadores fantasma para llenar la tabla.
-  perform _ok((anotar('TEST01',ka,'ja','fantasma-1',5,4,0,0,0,'fw'))->>'error' is not null,
+  perform _ok((anotar('TEST01',ka,'ja-TEST01','fantasma-TEST01',5,4,0,0,0,'fw'))->>'error' is not null,
               'ADVERSARIO · no puede anotarle a un jugador que no existe');
 
   --  Textos gigantes.
-  j := ronda_unirse('TEST01','jz', repeat('A',5000), repeat('B',900), 10,10, repeat('C',900));
-  perform _ok(length((select nombre from jugadores where id='jz')) = 40,
+  j := ronda_unirse('TEST01','jz-TEST01', repeat('A',5000), repeat('B',900), 10,10, repeat('C',900));
+  perform _ok(length((select nombre from jugadores where id='jz-TEST01')) = 40,
               'ADVERSARIO · un nombre de 5.000 caracteres se recorta a 40');
-  perform _ok(length((select iniciales from jugadores where id='jz')) = 4, 'y las iniciales a 4');
+  perform _ok(length((select iniciales from jugadores where id='jz-TEST01')) = 4, 'y las iniciales a 4');
 
   --  Inflar la ronda con jugadores infinitos.
   for n in 1..12 loop
-    perform ronda_unirse('TEST01','flood'||n,'F','F',10,10,'mixta');
+    perform ronda_unirse('TEST01','flood'||n||'-TEST01','F','F',10,10,'mixta');
   end loop;
   select count(*) into v from jugadores where ronda='TEST01' and borrado_en is null;
   perform _ok(v <= 8, 'ADVERSARIO · la ronda no pasa de 8 jugadores (quedó en '||v||')');
 
   --  El dueño de la llave sí puede todo lo suyo.
-  perform _ok((anotar('TEST01',ka,'ja','ja',6,5,2,0,0,'fw'))->>'ok' is not null,
+  perform _ok((anotar('TEST01',ka,'ja-TEST01','ja-TEST01',6,5,2,0,0,'fw'))->>'ok' is not null,
               'y el dueño de la llave anota normalmente');
-  perform _ok((marcar_a('TEST01',ka,'ja','jb'))->>'ok' is not null, 'y elige a quién marca');
+  perform _ok((marcar_a('TEST01',ka,'ja-TEST01','jb-TEST01'))->>'ok' is not null, 'y elige a quién marca');
   perform _ok((ronda_cerrar('TEST01',ka))->>'ok' is not null, 'y puede cerrar su ronda');
-  perform _ok((anotar('TEST01',ka,'ja','ja',7,5,2,0,0,'fw'))->>'error' is not null,
+  perform _ok((anotar('TEST01',ka,'ja-TEST01','ja-TEST01',7,5,2,0,0,'fw'))->>'error' is not null,
               'con la ronda cerrada ya no se anota, ni siendo del grupo');
 
   --  Volver a entrar con la llave propia (recarga del teléfono) sigue andando.
-  j := ronda_unirse('TEST02','jn','Nuevo','NN',10,10,'mixta');
+  j := ronda_unirse('TEST02','jn-TEST02','Nuevo','NN',10,10,'mixta');
   kx := j->>'llave';
-  j := ronda_unirse('TEST02','jn','Nuevo','NN',10,10,'damas', kx);
+  j := ronda_unirse('TEST02','jn-TEST02','Nuevo','NN',10,10,'damas', kx);
   perform _ok(j->>'error' is null and j->>'llave' = kx,
               'el mismo teléfono vuelve a entrar con su llave y la conserva');
 

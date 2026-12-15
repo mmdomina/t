@@ -154,7 +154,8 @@ td.name{text-align:left;font-weight:600;font-size:13px}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--acc)}
 .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;background:var(--txt);color:#ffffff;
   padding:11px 18px;border-radius:99px;font-size:13px;font-weight:700;z-index:50;opacity:0;
-  transition:opacity .25s,bottom .25s;pointer-events:none;white-space:nowrap;max-width:90%}
+  transition:opacity .25s,bottom .25s;pointer-events:none;white-space:normal;text-align:center;
+  line-height:1.35;width:max-content;max-width:calc(100% - 32px);border-radius:18px}
 .toast.on{opacity:1;bottom:110px}
 .item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--hair);align-items:center}
 .item:last-child{border-bottom:0}
@@ -1548,8 +1549,10 @@ const haceCuanto = () => { const d = diasIndex();
 const esc = v => String(v ?? '').replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');
-  clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('on'),1900);}
+/* v28: el aviso dura según lo que hay que leer (antes 1,9 s fijos y en una sola
+   línea: los largos se cortaban y no se llegaban a leer). */
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on'); clearTimeout(t._x);
+  t._x=setTimeout(()=>t.classList.remove('on'), Math.min(6000, 1500 + 50*String(m).length));}
 
 function played(){return Object.keys(R.scores).map(Number).sort((a,b)=>a-b);}
 function total(){return played().reduce((a,h)=>a+R.scores[h],0);}
@@ -2042,14 +2045,16 @@ const greenDe = h => CLUB.geo && CLUB.geo.greens[CLUB.fisico[h-1]];
    que una distancia de verdad, es exactamente lo que esta app no puede hacer.
    Cuando pasa, lo decimos con palabras. */
 const LEJOS_YDS = 700;
-function gps(h){
+function gps(h, sinGps){
   const g = greenDe(h);
-  if(GPS_REAL && gpsVivo() && g){
+  if(!sinGps && GPS_REAL && gpsVivo() && g){
     const p=[POS.lat,POS.lon];
     const m = metros(p, g.c);
+    /* v28: lejos de la cancha se muestran las yardas de la TARJETA, desde el
+       tee, y la pantalla dice que son ésas. Antes quedaba todo en blanco, y en
+       una demo en la oficina parecía que la app no andaba. */
     if(aYardas(m) > LEJOS_YDS)
-      return {front:null, mid:null, back:null, real:true, acc:Math.round(POS.acc),
-              lejos:true, metros:Math.round(m), desdeTee:true, dados:0};
+      return Object.assign(gps(h, true), {acc:Math.round(POS.acc), lejos:true, metros:Math.round(m)});
     return {front:aYardas(metros(p,g.f)), mid:aYardas(m),
             back:aYardas(metros(p,g.b)), real:true, acc:Math.round(POS.acc),
             desdeTee:!(R.shots[h]||[]).length, dados:0};
@@ -2078,7 +2083,7 @@ function gps(h){
    es el que avisa cuando no hay que creerle a la pantalla. */
 function textoUnidad(g){
   if(g.lejos) return `estás a ${(g.metros/1000).toFixed(1)} km de la cancha · `
-    + `las distancias aparecen cuando llegues`;
+    + `yardas desde el tee (tarjeta)`;
   return `yardas ${g.real ? 'desde donde estás parado' : 'estimadas'}`;
 }
 function pintarDistancias(){
@@ -2087,7 +2092,7 @@ function pintarDistancias(){
   set('dFront',g.front); set('dMid',g.mid); set('dBack',g.back);
   set('dUnid', textoUnidad(g));
   const e=document.getElementById('gpsPill');
-  if(e) e.textContent = g.real ? `GPS ±${g.acc} m` : (POS_ERR || 'Buscando señal…');
+  if(e) e.textContent = (g.real || g.lejos) ? `GPS ±${g.acc} m` : (POS_ERR || 'Buscando señal…');
   const dg=document.getElementById('dGolpe');
   if(dg){ const v=desdeElGolpe(S.hole); dg.textContent = v ?? '—'; }
   pintarAvisoTee();
@@ -2669,7 +2674,10 @@ function panelCierre(){
 
     <div class="guardar">
       ${S.torneo && RONDA && !RONDA.marcoA ? `<div class="dim2" style="font-size:11.5px;margin-bottom:8px">
-        Todavía no elegiste a quién le llevás la tarjeta: se elige en la ronda del grupo, desde el arranque.</div>` : ''}
+        Todavía no elegiste a quién le llevás la tarjeta. Se elige en <b>Grupo</b>, en cualquier hoyo,
+        y ahí completás los hoyos que ya jugaste.
+        <button class="chip" style="margin-top:7px;padding:7px 12px;font-size:12px"
+          onclick="S.cerrando=false;abrirHoja('grupo')">Elegir ahora</button></div>` : ''}
       <button class="btn" onclick="${S.torneo && hayAQuienMarcar() ?'pasoMarcador()':'cerrarHoyo()'}">
         ${S.torneo && hayAQuienMarcar() ? 'Seguir · la tarjeta de '+esc(marcado().n)
           : S.hole < S.vuelta ? 'Guardar y pasar al hoyo '+(S.hole+1) : 'Guardar y terminar la vuelta'}</button>
@@ -2695,7 +2703,7 @@ function panelMarcador(){
       <div class="row" style="align-items:flex-start;margin-bottom:11px">
         <div class="avatar">${esc(otro.i)}</div>
         <div style="min-width:0"><div style="font-weight:800;font-size:15px">La tarjeta de ${esc(otro.n)}${deEjemplo(otro)}</div>
-          <div class="dim" style="font-size:12px">Sos su marcador: anotá lo que hizo <b>él</b> en el hoyo ${h}.</div></div>
+          <div class="dim" style="font-size:12px">Sos su marcador: anotá sus golpes en el hoyo ${h}.</div></div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:7px">
         ${nums(10).map(v=>`<button class="chip ${OTRO[h]===v?'on':''}"
@@ -2762,8 +2770,8 @@ function vPlay(){
       <span class="chapa"><b>Hoyo ${h}</b> · par ${p} · val ${COURSE.holes[h-1].hcp}</span>
       <button class="chapa suave" onclick="abrirHoja('salida')"
         style="border:0;font-family:inherit;cursor:pointer">${yards(h) ?? '—'} yds · ${teeDelHoyo(h)} ›</button>
-      <span class="pill ${g.real?'':'gold'}" id="gpsPill">${
-        g.real ? `GPS ±${g.acc} m` : (POS_ERR || 'Buscando señal…')}</span>
+      <span class="pill ${(g.real||g.lejos)?'':'gold'}" id="gpsPill">${
+        (g.real||g.lejos) ? `GPS ±${g.acc} m` : (POS_ERR || 'Buscando señal…')}</span>
       <button class="pill" id="climaPill" onclick="abrirHoja('clima')" aria-label="El clima en la cancha"
         style="border:0;font-family:inherit;cursor:pointer;${climaCorto()?'':'display:none'}">${esc(climaCorto())}</button>
     </div>
@@ -4066,6 +4074,18 @@ function vArranque(){
         <div class="ico" style="width:44px;height:44px;font-size:20px">${ico('🏆')}</div>
       </div>
     </div>
+    <div class="card" style="padding:12px">
+      <!-- v28: en torneo también se elige 9 o 18 y la salida (la prueba del 21/11 no podía) -->
+      <div class="lbl" style="margin-bottom:9px">Recorrido</div>
+      <div class="grid2">
+        <button class="chip ${S.vuelta===9?'on':''}" style="padding:12px 6px" onclick="setVuelta(9)">9 hoyos</button>
+        <button class="chip ${S.vuelta===18?'on':''}" style="padding:12px 6px" onclick="setVuelta(18)">18 hoyos</button>
+      </div>
+      <div class="lbl" style="margin:14px 0 9px">Salida</div>
+      <div class="grid3">${CLUB.tees.map(t=>
+        `<button class="chip ${S.tee===t.id?'on':''}" style="padding:11px 3px;font-size:11px"
+          onclick="setTee('${t.id}')">${bolita(t)}${t.n}</button>`).join('')}</div>
+    </div>
 
     ${RONDA ? '' : `
     <h3>Tu grupo</h3>
@@ -4090,7 +4110,7 @@ function vArranque(){
       <div class="lbl" style="margin-bottom:7px">Te marca a vos</div>
       <div class="grid3">${g.slice(1).map((p,k)=>
         `<button class="chip ${S.meMarca===k+1?'on':''}" style="padding:11px 3px;font-size:11px"
-          onclick="S.meMarca=${k+1};render()">${p.n}</button>`).join('')}</div>
+          onclick="S.meMarca=${k+1};render()">${esc(p.n)}</button>`).join('')}</div>
       <div class="lbl" style="margin:14px 0 7px">Vos marcás a</div>
       <div class="grid3">${g.slice(1).map((p,k)=>
         `<button class="chip ${S.marco===k+1?'on':''}" style="padding:11px 3px;font-size:11px"
@@ -4375,8 +4395,8 @@ function vOnboard(){
         `<div class="row" style="margin-bottom:12px"><div class="ico">${ico(i)}</div>
           <div style="font-size:14px;font-weight:600">${t}</div></div>`).join('')}
     </div>
-    <button class="btn" onclick="S.onb=1;render()">Crear mi cuenta</button>
-    <button class="btn ghost sm" style="margin-top:8px" onclick="skipOnb()">Ya tengo cuenta · entrar</button>
+    <button class="btn" onclick="skipOnb()">Empezar</button>
+    <button class="btn ghost sm" style="margin-top:8px" onclick="S.onb=1;render()">Alta de socio · así va a ser</button>
     ${!S.seInstalo && !INSTALADA() && !EN_OTRA_APP && (ES_IOS() || ES_ANDROID())
       ? `<button class="linkInst" onclick="verComoInstalar()">
            ${dibBoton('agregar', 18)} Cómo agregarla al teléfono</button>` : ''}
@@ -4847,6 +4867,81 @@ function vDash(){
         : '<div class="dim" style="font-size:13px">Sin permisos asignados.</div>'}
     </div>
 
+    ${puede('avisos')?`
+    <h2>Avisar a los socios</h2>
+    <div class="card">
+      <div class="dim" style="font-size:12px;margin-bottom:11px">
+        Queda fijado en Novedades y lo ve cualquier socio que abra la app.
+        Todavía no suena el teléfono: eso es una notificación y no está hecha.</div>
+      <div class="grid2">
+        ${[['🏆','Inscripción abierta'],['🌱','Aireación de greens'],
+           ['💳','Aumento de cuota'],['💰','Cuota extraordinaria'],
+           ['🍽️','Evento en el hoyo 19'],['📋','Menú especial']].map(([i2,t2])=>
+          `<button class="chip" style="padding:14px 6px" onclick="avisoRapido('${t2}')">
+            <div style="font-size:18px">${i2}</div>${t2}</button>`).join('')}
+      </div>
+      <div class="lbl" style="margin:15px 0 5px">O escribilo vos</div>
+      <input id="avisoIn" placeholder="Ej: la cancha abre a las 8 el domingo" autocomplete="off"
+        style="width:100%;padding:13px;border-radius:12px;background:var(--nav);
+        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:14px">
+      <label class="row" style="gap:8px;margin-top:9px;font-size:12.5px;cursor:pointer">
+        <input type="checkbox" id="avisoSocios"> No mostrarlo a quien no sea socio</label>
+      <div class="dim2" style="font-size:11px;margin-top:5px;line-height:1.5">
+        Eso decide qué se muestra, no qué se puede averiguar: hasta que los socios tengan
+        cuenta, dalo por público. No pongas acá nada que no quieras que se lea.</div>
+      <button class="btn sm" style="margin-top:9px" onclick="avisarEscrito()">Publicar aviso</button>
+
+      ${FEED().length?`
+      <div class="lbl" style="margin:17px 0 5px">Avisos en pantalla</div>
+      ${FEED().map(a=>`<div class="between" style="padding:9px 0;border-bottom:1px solid var(--hair)">
+        <div class="row" style="min-width:0;flex:1;gap:9px"><div class="ico">${ico(a.ic)}</div>
+          <div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(a.titulo)}</div>
+          <div class="dim2" style="font-size:11px">${esc(a.por||'')}${a.creado?' · '+hace(a.creado):''}${a.socios?' · sólo socios':''}</div></div></div>
+        <button class="chip" style="padding:6px 11px;font-size:12px" onclick="bajarAviso(${a.id})">Bajar</button>
+      </div>`).join('')}`:`
+      <div class="dim2" style="font-size:11.5px;margin-top:13px">No hay ningún aviso publicado.</div>`}
+    </div>`:''}
+
+    ${puede('cancha')?`
+    <div class="card"><h3>Estacas y banderas</h3>
+    <div class="grid2">
+      <div><div class="lbl" style="margin-bottom:7px">Estacas</div>
+        ${CLUB.estacas.map(([t,c])=>`<div class="row" style="gap:8px;margin-bottom:6px">
+          <span style="width:13px;height:13px;border-radius:50%;background:${c};border:1px solid #ffffff44;flex:0 0 auto"></span>
+          <span style="font-size:13px">${t}</span></div>`).join('')}</div>
+      <div><div class="lbl" style="margin-bottom:7px">Banderas</div>
+        ${CLUB.banderas.map(([t,c])=>`<div class="row" style="gap:8px;margin-bottom:6px">
+          <span style="width:13px;height:13px;border-radius:50%;background:${c};border:1px solid #ffffff44;flex:0 0 auto"></span>
+          <span style="font-size:13px">Pin ${t.toLowerCase()}</span></div>`).join('')}</div>
+    </div>
+  </div>
+  <div class="card"><h3>¿La cancha está abierta?</h3>
+      <div class="dim" style="font-size:12px;margin-bottom:11px">
+        Es lo primero que ve el socio al abrir la app. Lo que pongas acá lo ven todos.</div>
+      <div class="grid2">
+        <button class="chip ${canchaEditando()===true?'on':''}" style="padding:15px 6px;font-size:14px"
+          onclick="setCancha(true)">Abierta</button>
+        <button class="chip ${canchaEditando()===false?'on':''}" style="padding:15px 6px;font-size:14px"
+          onclick="setCancha(false)">Cerrada</button>
+      </div>
+      <div class="lbl" style="margin:14px 0 5px">Aclaración, si hace falta</div>
+      <input id="notaCancha" value="${esc(notaCanchaEditando())}" oninput="notaCanchaTipeada(this.value)"
+        placeholder="Ej: aireación de greens hasta el viernes"
+        style="width:100%;padding:13px;border-radius:12px;background:var(--nav);
+        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:14px">
+      <div class="dim2" style="font-size:11px;margin-top:7px">
+        ${canchaFirma() ? 'Última vez: '+esc(canchaFirma())
+          : CLUB_VIVO.desde ? 'Nadie lo publicó todavía' : 'Todavía no hay respuesta del servidor'}</div>
+      <button class="btn sm" style="margin-top:11px" onclick="publicarCancha()">
+        Guardar y avisar a los socios</button>
+    </div>`:''}
+
+    ${['salidas','result','torneos','cuotas','padron'].some(k=>puede(k))?`
+    <!-- v28: primero lo que ya funciona (avisos y estado de cancha); los dibujos van juntos abajo -->
+    <h2 style="margin-top:26px">Lo que viene · así se va a ver</h2>
+    <div class="dim" style="font-size:12px;margin:-4px 0 12px">
+      Estas pantallas todavía son dibujos: muestran cómo va a ser, pero no le llegan a nadie.</div>`:''}
+
     ${puede('salidas')?`
     <h2>Salidas del torneo</h2>
     ${bannerCambio()}
@@ -4918,75 +5013,6 @@ function vDash(){
           <div class="dim2" style="font-size:11px">Los resultados son públicos</div></div>
         <button class="chip" onclick="toggleAlcance()">${S.resultadosPublicos?'Todos':'Solo socios'}</button>
       </div>
-    </div>`:''}
-
-    ${puede('avisos')?`
-    <h2>Avisar a los socios</h2>
-    <div class="card">
-      <div class="dim" style="font-size:12px;margin-bottom:11px">
-        Queda fijado en Novedades y lo ve cualquier socio que abra la app.
-        Todavía no suena el teléfono: eso es una notificación y no está hecha.</div>
-      <div class="grid2">
-        ${[['🏆','Inscripción abierta'],['🌱','Aireación de greens'],
-           ['💳','Aumento de cuota'],['💰','Cuota extraordinaria'],
-           ['🍽️','Evento en el hoyo 19'],['📋','Menú especial']].map(([i2,t2])=>
-          `<button class="chip" style="padding:14px 6px" onclick="avisoRapido('${t2}')">
-            <div style="font-size:18px">${i2}</div>${t2}</button>`).join('')}
-      </div>
-      <div class="lbl" style="margin:15px 0 5px">O escribilo vos</div>
-      <input id="avisoIn" placeholder="Ej: la cancha abre a las 8 el domingo" autocomplete="off"
-        style="width:100%;padding:13px;border-radius:12px;background:var(--nav);
-        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:14px">
-      <label class="row" style="gap:8px;margin-top:9px;font-size:12.5px;cursor:pointer">
-        <input type="checkbox" id="avisoSocios"> No mostrarlo a quien no sea socio</label>
-      <div class="dim2" style="font-size:11px;margin-top:5px;line-height:1.5">
-        Eso decide qué se muestra, no qué se puede averiguar: hasta que los socios tengan
-        cuenta, dalo por público. No pongas acá nada que no quieras que se lea.</div>
-      <button class="btn sm" style="margin-top:9px" onclick="avisarEscrito()">Publicar aviso</button>
-
-      ${FEED().length?`
-      <div class="lbl" style="margin:17px 0 5px">Avisos en pantalla</div>
-      ${FEED().map(a=>`<div class="between" style="padding:9px 0;border-bottom:1px solid var(--hair)">
-        <div class="row" style="min-width:0;flex:1;gap:9px"><div class="ico">${ico(a.ic)}</div>
-          <div style="min-width:0"><div style="font-weight:600;font-size:13px">${esc(a.titulo)}</div>
-          <div class="dim2" style="font-size:11px">${esc(a.por||'')}${a.creado?' · '+hace(a.creado):''}${a.socios?' · sólo socios':''}</div></div></div>
-        <button class="chip" style="padding:6px 11px;font-size:12px" onclick="bajarAviso(${a.id})">Bajar</button>
-      </div>`).join('')}`:`
-      <div class="dim2" style="font-size:11.5px;margin-top:13px">No hay ningún aviso publicado.</div>`}
-    </div>`:''}
-
-    ${puede('cancha')?`
-    <div class="card"><h3>Estacas y banderas</h3>
-    <div class="grid2">
-      <div><div class="lbl" style="margin-bottom:7px">Estacas</div>
-        ${CLUB.estacas.map(([t,c])=>`<div class="row" style="gap:8px;margin-bottom:6px">
-          <span style="width:13px;height:13px;border-radius:50%;background:${c};border:1px solid #ffffff44;flex:0 0 auto"></span>
-          <span style="font-size:13px">${t}</span></div>`).join('')}</div>
-      <div><div class="lbl" style="margin-bottom:7px">Banderas</div>
-        ${CLUB.banderas.map(([t,c])=>`<div class="row" style="gap:8px;margin-bottom:6px">
-          <span style="width:13px;height:13px;border-radius:50%;background:${c};border:1px solid #ffffff44;flex:0 0 auto"></span>
-          <span style="font-size:13px">Pin ${t.toLowerCase()}</span></div>`).join('')}</div>
-    </div>
-  </div>
-  <div class="card"><h3>¿La cancha está abierta?</h3>
-      <div class="dim" style="font-size:12px;margin-bottom:11px">
-        Es lo primero que ve el socio al abrir la app. Lo que pongas acá lo ven todos.</div>
-      <div class="grid2">
-        <button class="chip ${canchaEditando()===true?'on':''}" style="padding:15px 6px;font-size:14px"
-          onclick="setCancha(true)">Abierta</button>
-        <button class="chip ${canchaEditando()===false?'on':''}" style="padding:15px 6px;font-size:14px"
-          onclick="setCancha(false)">Cerrada</button>
-      </div>
-      <div class="lbl" style="margin:14px 0 5px">Aclaración, si hace falta</div>
-      <input id="notaCancha" value="${esc(notaCanchaEditando())}" oninput="notaCanchaTipeada(this.value)"
-        placeholder="Ej: aireación de greens hasta el viernes"
-        style="width:100%;padding:13px;border-radius:12px;background:var(--nav);
-        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:14px">
-      <div class="dim2" style="font-size:11px;margin-top:7px">
-        ${canchaFirma() ? 'Última vez: '+esc(canchaFirma())
-          : CLUB_VIVO.desde ? 'Nadie lo publicó todavía' : 'Todavía no hay respuesta del servidor'}</div>
-      <button class="btn sm" style="margin-top:11px" onclick="publicarCancha()">
-        Guardar y avisar a los socios</button>
     </div>`:''}
 
     ${puede('torneos')?`
@@ -6244,6 +6270,7 @@ function marcarEstaca(yds){
      medida (revisión adversaria de la v26). */
   if(!gpsVivo()){ toast('Sin GPS no hay con qué comparar la estaca · esperá a que vuelva la señal'); return; }
   const g = gps(S.hole);
+  if(g.lejos){ toast('Estás lejos de la cancha · la estaca se compara con el GPS en el hoyo'); return; }
   PRUEBA.estacas.push({ t:Date.now(), hoyo:S.hole, estaca:yds,
     centro:g.mid ?? null, frente:g.front ?? null, fondo:g.back ?? null,
     acc: gpsVivo() ? Math.round(POS.acc) : null, gpsReal: !!g.real });
@@ -6728,7 +6755,14 @@ async function rpc(fn, args, reintento){
     await tokenAnonimo(true);
     return rpc(fn, args, true);
   }
-  if(!r.ok) throw new Error('servidor ' + r.status);
+  if(!r.ok){
+    /* v28: el mensaje del servidor viaja aparte (detalle), así el texto
+       "servidor 400" que reconocen la cola y el diagnóstico no cambia. */
+    const e = new Error('servidor ' + r.status);
+    e.status = r.status;
+    try{ const b = await r.json(); e.detalle = String((b && (b.message || b.error)) || '').slice(0, 200); }catch(_){}
+    throw e;
+  }
   return r.json();
 }
 
@@ -6886,13 +6920,13 @@ function rondaSana(r){
   if(!r || typeof r !== 'object' || !/^[A-Za-z0-9]{4,12}$/.test(String(r.codigo))) return null;
   const t = (v, n) => typeof v === 'string' ? v.slice(0, n) : null;
   return { codigo: r.codigo, yo: t(r.yo, 64), llave: t(r.llave, 200),
-    jugadores: (Array.isArray(r.jugadores) ? r.jugadores : []).filter(j => j && typeof j === 'object' && typeof j.id === 'string')
-      .map(j => Object.assign({}, j, { nombre: t(j.nombre, 40) || '—', iniciales: t(j.iniciales, 3) || '?' })),
+    jugadores: jugadoresSanos(r.jugadores),
     anot: Object.fromEntries(Object.entries(r.anot && typeof r.anot === 'object' ? r.anot : {})
       .filter(([, a]) => a && typeof a === 'object' && (a.golpes == null || enteroEn(a.golpes, 1, 20))
                          && (a.putts == null || enteroEn(a.putts, 0, 15)) && enteroEn(a.hoyo, 1, 18))),
     cola: (Array.isArray(r.cola) ? r.cola : []).filter(opSana),
-    desde: t(r.desde, 40), marcoA: t(r.marcoA, 64) };
+    desde: t(r.desde, 40),
+    marcoA: typeof r.marcoA === 'string' && ID_JUGADOR.test(r.marcoA) ? r.marcoA : null };
 }
 
 /* ---------- abrir y sumarse ----------
@@ -6947,7 +6981,9 @@ async function entrar(fn, args, codigo){
     toast(`Estás en la ronda ${codigo}`);
   }catch(e){
     S.uniendo = false; NUBE_ESTADO.error = e.message; render();
-    toast('No se pudo conectar. Probá de nuevo');
+    toast(/demasiadas rondas/.test(e.detalle || '')
+      ? 'Se abrieron muchas rondas en la última hora · probá en un rato'
+      : 'No se pudo conectar. Probá de nuevo');
   }
 }
 function salirRonda(){
@@ -7046,6 +7082,25 @@ const vueltaSana = v => !!v && typeof v === 'object' && fechaReal(v.fecha)
   /* Si trae la tarjeta, los totales tienen que ser los de la tarjeta: una copia
      armada decía 18 golpes en 18 hoyos (revisión adversaria de la v26). */
   && (v.R == null || (typeof v.R === 'object' && hoyosDe(v).length === v.hoyos && golpesDe(v) === v.golpes));
+/* v28: lo mismo que exige el servidor (esquema.sql). Un jugador con otra forma,
+   o con campos que no conocemos, no entra a la pantalla. */
+const ID_JUGADOR = /^[A-Za-z0-9_]{1,40}-[A-Z0-9]{6}$/;
+const numONull = v => (v == null || v === '') ? null : (Number.isFinite(+v) ? +v : null);
+function jugadoresSanos(lista){
+  const t = (v, n) => typeof v === 'string' ? v.slice(0, n) : null;
+  return (Array.isArray(lista) ? lista : [])
+    .filter(j => j && typeof j === 'object' && typeof j.id === 'string' && ID_JUGADOR.test(j.id))
+    .slice(0, 8)
+    .map(j => ({ id: j.id, ronda: t(j.ronda, 12),
+      nombre: t(j.nombre, 40) || '—', iniciales: t(j.iniciales, 3) || '?',
+      index_hcp: numONull(j.index_hcp), hcp_cancha: numONull(j.hcp_cancha),
+      salida: t(j.salida, 20),
+      marca_a: typeof j.marca_a === 'string' && ID_JUGADOR.test(j.marca_a) ? j.marca_a : null,
+      visto: t(j.visto, 40) }));
+}
+const anotSana = a => !!a && typeof a === 'object' && typeof a.de === 'string' && typeof a.por === 'string'
+  && a.de.length <= 64 && a.por.length <= 64 && enteroEn(a.hoyo, 1, 18)
+  && (a.golpes == null || enteroEn(a.golpes, 1, 20)) && (a.putts == null || enteroEn(a.putts, 0, 15));
 const opSana = o => !!o && typeof o === 'object' && (o.fn === 'anotar' || o.fn === 'marcar_a')
   && !!o.args && typeof o.args === 'object'
   && /^[A-Za-z0-9]{4,12}$/.test(String(o.args.p_codigo))
@@ -7164,8 +7219,9 @@ async function vaciarColaVieja(){
 /* ---------- guardar lo que llega ---------- */
 function absorber(res){
   if(!res || !RONDA) return;
-  if(Array.isArray(res.jugadores)) RONDA.jugadores = res.jugadores;
-  (res.anotaciones || []).forEach(a => {
+  if(Array.isArray(res.jugadores)) RONDA.jugadores = jugadoresSanos(res.jugadores);
+  (Array.isArray(res.anotaciones) ? res.anotaciones : []).forEach(a => {
+    if(!anotSana(a)) return;
     /* Lo mío no se pisa: de mis anotaciones el dueño soy yo, y lo que
        tengo en el teléfono es más nuevo que lo que pueda volver. */
     if(a.por === RONDA.yo) return;
@@ -7211,7 +7267,22 @@ async function vaciarCola(){
        hoyo, así que reintentar nunca duplica nada. */
     while(r.cola.length){
       const op = r.cola[0];
-      const res = await rpc(op.fn, op.args);
+      let res;
+      try{ res = await rpc(op.fn, op.args); }
+      catch(e){
+        /* v28: un 400 (dato que el servidor no acepta) se tiraba afuera del
+           bucle y ese mismo envío quedaba primero en la cola para siempre:
+           nada de lo que venía atrás llegaba. Reintentar no lo arregla, así
+           que se saca, se avisa una vez y se sigue con el resto. Sin señal
+           (sin número de servidor) sí se reintenta, como siempre. */
+        if(RONDA !== r) return;
+        if(!RECHAZO_DEFINITIVO.test(e.message)) throw e;
+        r.cola.shift(); guardarRonda();
+        estado.error = e.message;
+        if(_ultimoRechazo !== e.message){ _ultimoRechazo = e.message;
+          toast('El servidor no aceptó un dato del grupo y lo descarté · ' + e.message); }
+        continue;
+      }
       if(RONDA !== r) return;
       /* Un 200 con `{error:...}` NO es un éxito. Antes se descartaba igual y
          la app decía "al día": el jugador creía que había anotado y en el
@@ -7299,14 +7370,71 @@ function anotarEnLaNube(h){
       p_salida_fw:null }, `${aQuien}|${yo}|${h}`);
   }
 }
+/* v28: el botón manda la POSICIÓN del jugador en la lista, no su id. El id
+   lo escribe el teléfono de cada uno y viajaba adentro del onclick: con un id
+   armado a mano se podía meter código en la pantalla de los demás (revisión
+   de seguridad de la v27). */
+function elegirAQuienMarcoN(k){
+  const j = RONDA && (RONDA.jugadores || [])[k];
+  if(j) elegirAQuienMarco(j.id);
+}
 function elegirAQuienMarco(id){
-  if(!RONDA) return;
+  if(!RONDA || typeof id !== 'string' || !ID_JUGADOR.test(id) || id === RONDA.yo) return;
+  if(RONDA.marcoA === id) return;
+  /* Cambiar a quién marcás a mitad de vuelta: lo que ya anotaste de la otra
+     persona no es de la nueva, así que se avisa y se empieza de cero. */
+  const anotados = Object.keys(OTRO).length;
+  if(RONDA.marcoA && anotados){
+    if(!confirm(`Ya anotaste ${anotados} hoyo${anotados===1?'':'s'} en la tarjeta que llevás. `
+      + 'Si cambiás, esa tarjeta se borra de este teléfono. ¿Cambiar igual?')) return;
+    Object.keys(OTRO).forEach(k => { delete OTRO[k]; });
+    S.firmoLaOtra = false;
+  }
   RONDA.marcoA = id; guardarRonda();
   encolar('marcar_a', { p_codigo:RONDA.codigo, p_llave:RONDA.llave,
                         p_jugador:RONDA.yo, p_a:id }, 'marca');
   render();
   const j = (RONDA.jugadores||[]).find(x => x.id === id);
   toast(j ? `Llevás la tarjeta de ${j.nombre}` : 'Listo');
+}
+
+/* v28: completar un hoyo ya jugado de la tarjeta que llevo. Sirve cuando se
+   eligió a quién marcar a mitad de la vuelta (la prueba de 18 hoyos del 21/11
+   no cruzaba porque eso sólo se podía al arrancar). */
+function completarOtro(h, v){
+  if(!RONDA || !RONDA.marcoA || !enteroEn(h, 1, 18) || !enteroEn(v, 1, 20)) return;
+  if(S.firmoLaOtra && OTRO[h] !== v) S.firmoLaOtra = false;
+  OTRO[h] = v;
+  anotarEnLaNube(h);
+  render();
+  const j = (RONDA.jugadores || []).find(x => x.id === RONDA.marcoA);
+  toast(`Hoyo ${h}: ${v} en la tarjeta de ${j ? j.nombre : 'tu jugador'}`);
+}
+/* El bloque de la hoja Grupo para elegir a quién marcás, en cualquier hoyo. */
+function bloqueMarcar(){
+  if(!S.torneo) return '';
+  const js = RONDA.jugadores || [];
+  const otros = js.map((j, k) => ({ j, k })).filter(x => x.j.id !== RONDA.yo);
+  if(!otros.length) return '';
+  const marco = js.find(j => j.id === RONDA.marcoA);
+  const faltan = marco ? played().filter(h => OTRO[h] == null) : [];
+  const diez = Array.from({length:10}, (_, i) => i + 1);
+  return `<div class="card" style="margin-top:14px">
+    <div class="lbl" style="margin-bottom:6px">A quién le llevás la tarjeta</div>
+    <div class="dim" style="font-size:12px;margin-bottom:10px">${marco
+      ? `Llevás la de <b style="color:var(--txt)">${esc(marco.nombre)}</b>. Se puede cambiar en cualquier hoyo.`
+      : 'Elegí a quién le anotás. Se puede en cualquier hoyo: los que ya jugaste los completás acá.'}</div>
+    <div class="grid3">${otros.map(({ j, k }) => `<button class="chip ${RONDA.marcoA === j.id ? 'on' : ''}"
+      style="padding:10px 3px;font-size:11.5px" onclick="elegirAQuienMarcoN(${k})">${esc(j.nombre)}</button>`).join('')}</div>
+    ${faltan.length ? `<div class="sep"></div>
+    <div class="lbl" style="margin-bottom:4px">Te falta${faltan.length === 1 ? '' : 'n'} ${faltan.length}
+      hoyo${faltan.length === 1 ? '' : 's'} de su tarjeta</div>
+    ${faltan.map(h => `<div style="margin-top:10px">
+      <div class="dim" style="font-size:12px;margin-bottom:6px">Hoyo ${h} · par ${par(h)}</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px">${diez.map(v =>
+        `<button class="chip" style="padding:9px 0;font-size:13px;font-weight:800"
+          onclick="completarOtro(${h},${v})">${v}</button>`).join('')}</div></div>`).join('')}` : ''}
+  </div>`;
 }
 
 /* ---------- EL CRUCE ----------
@@ -7408,7 +7536,7 @@ function tarjetaGrupo(){
       <div class="dim2" style="font-size:11.5px;text-align:center;margin-bottom:11px">
         Dictáselo a los demás. Son seis letras, sin ceros ni oes.</div>
 
-      ${js.map(j => `<div class="item" style="padding:9px 0">
+      ${js.map((j, k) => `<div class="item" style="padding:9px 0">
         <div class="avatar">${esc(j.iniciales || (j.nombre||'?')[0])}</div>
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;font-size:14px">${esc(j.nombre)}${
@@ -7416,7 +7544,7 @@ function tarjetaGrupo(){
           <div class="dim" style="font-size:12px">Hcp ${verHcp(j.hcp_cancha)}${
             j.marca_a === RONDA.yo ? ' · te marca' : ''}</div></div>
         ${j.id !== RONDA.yo ? `<button class="chip ${RONDA.marcoA === j.id ? 'on' : ''}"
-          style="padding:8px 11px;font-size:11px" onclick="elegirAQuienMarco('${esc(j.id)}')">
+          style="padding:8px 11px;font-size:11px" onclick="elegirAQuienMarcoN(${k})">
           ${RONDA.marcoA === j.id ? 'lo marcás' : 'marcarlo'}</button>` : ''}
       </div>`).join('')}
 
@@ -7471,7 +7599,7 @@ function grupoEnVivo(){
       <td class="gold" style="font-weight:800">${hoyos.length&&stb!=null?stb:'–'}</td></tr>
       ${ajeno?`<tr><td colspan="5" class="dim2" style="font-size:10.5px;padding-top:0">
         ${ajeno} hoyo${ajeno===1?'':'s'} tomado${ajeno===1?'':'s'} de lo que anotó su marcador,
-        porque él todavía no cargó</td></tr>`:''}`).join('')}
+        porque todavía no cargó</td></tr>`:''}`).join('')}
     </tbody></table>
     <div class="between" style="margin-top:12px">
       <div class="lbl">Ronda ${esc(RONDA.codigo)}</div>${pillNube()}</div>
@@ -7483,7 +7611,8 @@ function grupoEnVivo(){
           ${d.length} hoyo${d.length===1?'':'s'} sin coincidir</div>
         <div class="dim" style="font-size:11.5px;margin-top:3px">
           ${d.map(x=>`Hoyo ${x.hoyo}: vos ${esc(x.mio)}, ${esc(x.quien)} ${esc(x.golpes)}`).join(' · ')}</div>
-      </div>`; })()}`;
+      </div>`; })()}
+    ${bloqueMarcar()}`;
 }
 
 /* ============================================================

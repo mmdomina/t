@@ -2,7 +2,7 @@
 --  TRISQUELIA · EL CLUB LE HABLA A LOS SOCIOS
 -- ============================================================
 --  Se pega DESPUÉS de `esquema.sql`, en el mismo SQL Editor.
---  Usa `recortar()`, que vive allá.
+--  Usa `recortar()` y `cerrar_puertas()`, que viven allá.
 --
 --  QUÉ RESUELVE
 --  Dos preguntas que un socio se hace todos los sábados:
@@ -217,7 +217,7 @@ revoke execute on function firma_de(text,text) from public, anonymous, authentic
 --  que no haya dos criterios distintos dando vueltas.
 create or replace function comision_quien(p_llave text, p_permiso text)
 returns comision
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v comision%rowtype;
 begin
   select * into v from comision
@@ -237,7 +237,7 @@ revoke execute on function comision_quien(text,text) from public, anonymous, aut
 --  devuelve la llave (ya la tiene) ni nada de los otros puestos.
 create or replace function comision_entrar(p_llave text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v comision%rowtype;
 begin
   select * into v from comision
@@ -261,7 +261,7 @@ end $$;
 --  lección que está escrita en `esquema.sql`.
 create or replace function club_estado(p_club text, p_desde timestamptz, p_socio boolean)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_c cancha%rowtype; v_a json;
 begin
   select * into v_c from cancha where club = p_club;
@@ -289,7 +289,7 @@ end $$;
 -- ---------- publicar el estado de la cancha ----------
 create or replace function cancha_poner(p_llave text, p_abierta boolean, p_nota text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v comision%rowtype;
 begin
   v := comision_quien(p_llave, 'cancha');
@@ -310,7 +310,7 @@ end $$;
 create or replace function aviso_poner(p_llave text, p_ic text, p_titulo text,
                                        p_detalle text, p_socios boolean, p_dias int)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v comision%rowtype; v_id bigint; v_t text;
 begin
   v := comision_quien(p_llave, 'avisos');
@@ -348,7 +348,7 @@ end $$;
 --  se arrepintió sigue siendo algo que el club dijo.
 create or replace function aviso_bajar(p_llave text, p_id bigint)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v comision%rowtype;
 begin
   v := comision_quien(p_llave, 'avisos');
@@ -374,7 +374,7 @@ drop function if exists comision_alta(text,text,text);
 create or replace function comision_alta(p_club text, p_puesto text, p_rol text,
                                          p_persona text default null)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_ll text; v_p text := recortar(p_puesto,60);
 begin
   if not (roles_srv() ? p_rol) then
@@ -404,7 +404,7 @@ revoke execute on function comision_alta(text,text,text,text)
 --  usá `comision_baja()` y `comision_alta()`.
 create or replace function comision_persona(p_club text, p_puesto text, p_persona text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 begin
   update comision set persona = recortar(p_persona,60)
    where club = p_club and puesto = p_puesto and borrado_en is null;
@@ -417,7 +417,7 @@ revoke execute on function comision_persona(text,text,text)
 -- ---------- renombrar un puesto ----------
 create or replace function comision_puesto(p_club text, p_viejo text, p_nuevo text)
 returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 begin
   update comision set puesto = recortar(p_nuevo,60)
    where club = p_club and puesto = p_viejo and borrado_en is null;
@@ -436,7 +436,7 @@ revoke execute on function comision_puesto(text,text,text)
 drop function if exists comision_baja(text,text);
 
 create or replace function comision_baja(p_club text, p_puesto text) returns json
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare n int;
 begin
   update comision set borrado_en = now()
@@ -449,7 +449,7 @@ revoke execute on function comision_baja(text,text) from public, anonymous, auth
 -- ---------- ver quién tiene acceso ----------
 --  Sin las llaves. Para mirar desde el SQL Editor y nada más.
 create or replace function comision_lista(p_club text) returns json
-language sql security definer set search_path = public as $$
+language sql security definer set search_path = pg_catalog, public, pg_temp as $$
   select coalesce(json_agg(json_build_object(
     'puesto', puesto, 'persona', persona, 'rol', rol, 'creada', creada, 'visto', visto)
     order by creada), '[]'::json)
@@ -473,14 +473,9 @@ alter table avisos   enable row level security;
 revoke all on comision, cancha, avisos from anonymous, authenticated;
 revoke all on sequence avisos_id_seq from anonymous, authenticated;
 
-revoke execute on function comision_entrar(text)                     from public, anonymous, authenticated;
-revoke execute on function club_estado(text,timestamptz,boolean)     from public, anonymous, authenticated;
-revoke execute on function cancha_poner(text,boolean,text)           from public, anonymous, authenticated;
-revoke execute on function aviso_poner(text,text,text,text,boolean,int) from public, anonymous, authenticated;
-revoke execute on function aviso_bajar(text,bigint)                  from public, anonymous, authenticated;
-
-grant execute on function comision_entrar(text)                      to anonymous;
-grant execute on function club_estado(text,timestamptz,boolean)      to anonymous;
-grant execute on function cancha_poner(text,boolean,text)            to anonymous;
-grant execute on function aviso_poner(text,text,text,text,boolean,int) to anonymous;
-grant execute on function aviso_bajar(text,bigint)                   to anonymous;
+--  Y el cierre: se le saca `execute` a todas las funciones y se devuelven
+--  sólo las puertas de la app, las de los tres archivos. La lista vive en
+--  `cerrar_puertas()`, en `esquema.sql`; las cinco de acá son
+--  `comision_entrar`, `club_estado`, `cancha_poner`, `aviso_poner` y
+--  `aviso_bajar`.
+select cerrar_puertas();

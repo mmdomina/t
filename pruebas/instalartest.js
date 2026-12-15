@@ -90,14 +90,14 @@ const avisoDeChrome = (p, resultado = 'dismissed') => p.evaluate(res => {
     ok(/men[úu] de al lado de la direcci[óo]n/.test(txt),
        'y dice dónde está Compartir si no está a la vista (desde iOS 26 no está abajo)');
     ok(/antes de poner tu nombre/.test(txt), 'avisa que conviene hacerlo antes de poner el nombre');
-    ok(!/Crear mi cuenta|Ya tengo cuenta/.test(txt), 'la bienvenida espera: primero esto');
+    ok(!/Alta de socio|Empezar/.test(txt), 'la bienvenida espera: primero esto');
     ok(await t.p.evaluate(() => !!document.querySelector('.dibInst svg')), 'los botones a buscar van dibujados');
     ok(await aLaVista(t.p, 'Ahora no, seguir en el navegador'), '"Ahora no" se ve sin scrollear en un iPhone 13');
     ok(await sinScrollDeCostado(t.p), 'no se corre de costado');
 
     await t.p.getByText('Ahora no, seguir en el navegador').click();
     const bienv = await pantalla(t.p);
-    ok(/Ya tengo cuenta/.test(bienv) && !(await esPrimera(t.p)), '"Ahora no" lleva a la bienvenida');
+    ok(/Alta de socio/.test(bienv) && !(await esPrimera(t.p)), '"Ahora no" lleva a la bienvenida');
     ok(/C[óo]mo agregarla al tel[ée]fono/.test(bienv), 'y la bienvenida deja volver a los pasos');
     await t.p.reload({ waitUntil: 'load' }); await t.p.waitForTimeout(400);
     ok(!(await esPrimera(t.p)) && await t.p.evaluate(() => S.instalarSalteado === true),
@@ -107,7 +107,7 @@ const avisoDeChrome = (p, resultado = 'dismissed') => p.evaluate(res => {
 
     /* El camino entero de alguien nuevo, hasta Inicio. */
     await t.p.getByText('Ahora no, seguir en el navegador').click();
-    await t.p.getByText('Ya tengo cuenta · entrar').click();
+    await t.p.getByRole('button', { name: 'Empezar', exact: true }).click();
     await t.p.fill('#inNombre', 'Ana Prueba');
     await t.p.getByText('Entrar a la app').click();
     await t.p.waitForTimeout(300);
@@ -180,7 +180,7 @@ const avisoDeChrome = (p, resultado = 'dismissed') => p.evaluate(res => {
     ok(await t.p.evaluate(() => JSON.parse(localStorage.getItem('trisquelia_v1')).seInstalo === true),
        'y queda anotado en el teléfono');
     await t.p.getByText('Seguir acá igual').click();
-    ok(/Ya tengo cuenta/.test(await pantalla(t.p)), '"Seguir acá igual" lleva a la bienvenida');
+    ok(/Alta de socio/.test(await pantalla(t.p)), '"Seguir acá igual" lleva a la bienvenida');
     ok(!/C[óo]mo agregarla/.test(await pantalla(t.p)), 'y ahí ya no ofrece agregarla');
     await t.ctx.close();
   }
@@ -190,7 +190,7 @@ const avisoDeChrome = (p, resultado = 'dismissed') => p.evaluate(res => {
   {
     const t = await telefono(b, PIXEL); errores.push(...t.errores);
     await t.p.getByText('Ahora no, seguir en el navegador').click();
-    await t.p.getByText('Ya tengo cuenta · entrar').click();
+    await t.p.getByRole('button', { name: 'Empezar', exact: true }).click();
     await t.p.click('#inNombre');
     await t.p.keyboard.type('Ana Pru');
     await avisoDeChrome(t.p);
@@ -225,7 +225,7 @@ const avisoDeChrome = (p, resultado = 'dismissed') => p.evaluate(res => {
   console.log('\n6. Donde no tiene que aparecer');
   {
     let t = await telefono(b, IPHONE, { instalada: true }); errores.push(...t.errores);
-    ok(!(await esPrimera(t.p)) && /Ya tengo cuenta/.test(await pantalla(t.p)),
+    ok(!(await esPrimera(t.p)) && /Alta de socio/.test(await pantalla(t.p)),
        'abierta desde el ícono, va derecho a la bienvenida');
     ok(!/C[óo]mo agregarla/.test(await pantalla(t.p)), 'sin ofrecer agregarla otra vez');
     await t.ctx.close();
@@ -233,12 +233,12 @@ const avisoDeChrome = (p, resultado = 'dismissed') => p.evaluate(res => {
     t = await telefono(b, WHATSAPP); errores.push(...t.errores);
     ok(/Abrila en el navegador/.test(await pantalla(t.p)), 'desde WhatsApp, primero le dice que salga al navegador');
     await t.p.getByText('Seguir igual, sin GPS').click();
-    ok(!(await esPrimera(t.p)) && /Ya tengo cuenta/.test(await pantalla(t.p)),
+    ok(!(await esPrimera(t.p)) && /Alta de socio/.test(await pantalla(t.p)),
        'y si sigue igual, no le pide algo que ahí no se puede');
     await t.ctx.close();
 
     t = await telefono(b, { viewport: { width: 1280, height: 800 } }); errores.push(...t.errores);
-    ok(!(await esPrimera(t.p)) && /Ya tengo cuenta/.test(await pantalla(t.p)), 'en una computadora, tampoco');
+    ok(!(await esPrimera(t.p)) && /Alta de socio/.test(await pantalla(t.p)), 'en una computadora, tampoco');
     await t.ctx.close();
   }
 
