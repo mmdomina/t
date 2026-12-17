@@ -959,7 +959,31 @@ const PADRON = [
    (revisión del 26/10/2026). Se puede recorrer igual —para eso está—, pero cada
    paso dice que todavía no se manda ni se verifica nada. Cuando `padron.sql`
    esté enchufado, esto pasa a false. */
-const ALTA_DE_PRUEBA = true;
+/* v29: el alta de verdad se prende sola cuando está la dirección de la Function
+   del alta (alta-funcion/ en el repositorio). Mientras esté vacía, todo sigue
+   siendo la maqueta de arriba y no se manda nada a nadie. La dirección sale de
+   `neon functions get alta` (invocation_url). */
+const ALTA = { url: '' };
+const ALTA_DE_PRUEBA = !ALTA.url;
+
+/* LA CUENTA DEL SOCIO EN ESTE TELÉFONO. Es el DNI y la llave que devolvió el
+   servidor al crear la cuenta o al entrar. La clave NO: la clave viaja una vez
+   y se olvida (ver CLAVE_TXT). */
+const LLAVE_CUENTA = 'trisquelia_cuenta';
+let CUENTA = null;          // {dni, llave}
+function cargarCuenta(){
+  try{ CUENTA = JSON.parse(localStorage.getItem(LLAVE_CUENTA) || 'null'); }catch(e){ CUENTA = null; }
+  if(CUENTA && !(CUENTA.dni && CUENTA.llave)) CUENTA = null;
+}
+function guardarCuenta(){
+  try{ CUENTA ? localStorage.setItem(LLAVE_CUENTA, JSON.stringify(CUENTA))
+              : localStorage.removeItem(LLAVE_CUENTA); }catch(e){}
+}
+/* La clave tal cual se escribió, SÓLO en memoria y sólo hasta mandarla. No
+   está en `S`, así que no se guarda nunca en el teléfono. Lo mismo el ticket
+   de cinco minutos que da el código correcto. */
+let CLAVE_TXT = '';
+let TICKET = null;
 const cartelAlta = () => ALTA_DE_PRUEBA ? `<div class="card" style="background:var(--avisoBg);border-color:var(--avisoLn)">
   <div style="font-weight:700;font-size:13px" class="gold">Así se va a ver el alta</div>
   <div class="dim" style="font-size:12px;margin-top:3px;line-height:1.5">Todavía no está conectada al
@@ -4471,7 +4495,7 @@ function vOnboard(){
         color:var(--txt);font-family:inherit;font-size:18px;font-weight:700;letter-spacing:.05em;
         text-align:center;${est&&est!=='nopadron'?'opacity:.6':''}">
       ${!est?`<div class="dim2" style="font-size:11px;margin-top:8px">Sin puntos ni espacios.</div>
-        <button class="btn sm" style="margin-top:12px" onclick="buscarPadron()">Buscarme</button>`:''}
+        <button class="btn sm" style="margin-top:12px" onclick="buscarPadron()" ${S.buscando?'disabled':''}>${S.buscando?'Buscando…':'Buscarme'}</button>`:''}
 
       ${est==='codigo'?`
       <div class="sep"></div>
@@ -4480,13 +4504,13 @@ function vOnboard(){
           ? 'Así se vería el código' : 'Te mandamos un código'}</div>
         <div class="dim" style="font-size:12px">${ALTA_DE_PRUEBA
           ? `Le llegaría al contacto que ${CLUB.corto} tiene registrado. Hoy no se manda nada: poné seis números cualquiera.`
-          : `A ${p.mail?tapar(p.mail):taparTel(p.tel)}, el contacto que ${CLUB.corto} tiene registrado.`}</div></div></div>
+          : `A ${esc(p.pista || (p.mail?tapar(p.mail):taparTel(p.tel)))}, el mail que ${CLUB.corto} tiene registrado. Vence en 10 minutos.`}</div></div></div>
       <input value="${esc(S.codigo||'')}" placeholder="• • • • • •" inputmode="numeric" oninput="S.codigo=this.value"
         style="width:100%;padding:15px;border-radius:12px;background:var(--nav);border:1px solid var(--line);
         color:var(--txt);font-family:inherit;font-size:22px;font-weight:800;letter-spacing:.35em;text-align:center">
       <button class="btn sm" style="margin-top:12px" onclick="verificarCodigo()">Verificar</button>
       <div class="grid2" style="margin-top:8px">
-        <button class="btn ghost sm" onclick="dibujo('reenviar el código')">Reenviar</button>
+        <button class="btn ghost sm" onclick="reenviarCodigo()" ${S.buscando?'disabled':''}>Reenviar</button>
         <button class="btn ghost sm" onclick="reiniciarBusqueda()">Cambiar el DNI</button>
       </div>
       <div class="dim2" style="font-size:11px;margin-top:10px">
@@ -4494,7 +4518,16 @@ function vOnboard(){
         <a href="#" onclick="${ALTA_DE_PRUEBA ? "dibujo('pedirle al club que te habilite')" : "S.padronEstado='sincontacto';render()"};return false"
            style="color:var(--acc);display:inline-block;padding:12px 2px;font-size:13px;font-weight:700">Pedir habilitación</a></div>`:''}
 
-      ${est==='verificado'? (p.deMentira ? `
+      ${est==='verificado' && !ALTA_DE_PRUEBA ? `
+      <div class="sep"></div>
+      <div class="row" style="background:var(--tint);border-radius:12px;padding:13px">
+        <div class="ico">${ico('✅')}</div>
+        <div style="min-width:0"><div style="font-weight:800">El código es correcto</div>
+        <div class="dim" style="font-size:12px">Ahora elegí tu clave. Tenés cinco minutos.</div></div>
+      </div>
+      <button class="btn sm" style="margin-top:12px" onclick="S.onb=3;render()">Continuar</button>`:''}
+
+      ${est==='verificado' && ALTA_DE_PRUEBA ? (p.deMentira ? `
       <div class="sep"></div>
       <div class="card" style="background:var(--avisoBg);border-color:var(--avisoLn);margin:0">
         <div style="font-weight:700;font-size:13px" class="gold">Modo prueba</div>
@@ -4519,7 +4552,20 @@ function vOnboard(){
       </div>
       <button class="btn sm" style="margin-top:12px" onclick="S.onb=3;render()">Continuar</button>`):''}
 
-      ${est==='usado'?`
+      ${est==='usado' && !ALTA_DE_PRUEBA ?`
+      <div class="sep"></div>
+      ${aviso('🔒','Ese DNI ya tiene cuenta','Cada socio tiene una sola cuenta. Si es la tuya, entrá con tu clave.')}
+      <input type="password" value="" placeholder="Tu clave" autocomplete="current-password"
+        oninput="CLAVE_TXT=this.value"
+        style="width:100%;margin-top:11px;padding:14px;border-radius:12px;background:var(--nav);
+        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:15px">
+      <button class="btn sm" style="margin-top:11px" onclick="entrarSocio()">Entrar</button>
+      <div class="grid2" style="margin-top:8px">
+        <button class="btn ghost sm" onclick="dibujo('recuperar la clave')">Olvidé la clave</button>
+        <button class="btn ghost sm" onclick="dibujo('avisarle al club que no fuiste vos')">No fui yo</button>
+      </div>`:''}
+
+      ${est==='usado' && ALTA_DE_PRUEBA ?`
       <div class="sep"></div>
       ${aviso('🔒','Ese DNI ya tiene cuenta',`Está registrado con <b>${p.cuenta}</b>. Cada socio tiene una sola cuenta.`)}
       <button class="btn sm" style="margin-top:11px" onclick="skipOnb()">Entrar con esa cuenta</button>
@@ -4530,8 +4576,11 @@ function vOnboard(){
 
       ${est==='sincontacto'?`
       <div class="sep"></div>
-      ${aviso('📇','El club no tiene tu contacto',`Figurás en el padrón pero sin mail ni teléfono cargado,
-        así que no podemos mandarte el código. Te habilita alguien del club.`)}
+      ${aviso('📇','El club no tiene tu contacto', ALTA_DE_PRUEBA
+        ? `Figurás en el padrón pero sin mail ni teléfono cargado,
+        así que no podemos mandarte el código. Te habilita alguien del club.`
+        : `El club no tiene un mail tuyo cargado, así que no podemos mandarte el código.
+        Pedile a alguien de la comisión que te lo cargue y probá de nuevo.`)}
       <button class="btn sm" style="margin-top:11px" onclick="dibujo('pedirle al club que te habilite')">
         Pedir habilitación</button>
       <button class="btn ghost sm" style="margin-top:8px" onclick="reiniciarBusqueda()">Volver</button>`:''}
@@ -4559,9 +4608,10 @@ function vOnboard(){
   /* ---- 3. email y clave ---- */
   if(S.onb===3) return `<div class="fade">${paso(2,'Tu usuario')}
     <div class="pad">
-    <p>El usuario es tu email. Con eso recuperás la clave si te la olvidás.</p>
+    <p>${ALTA_DE_PRUEBA ? 'El usuario es tu email. Con eso recuperás la clave si te la olvidás.'
+      : 'Entrás con tu DNI y una clave. Tu nombre y tu mail los ponemos del padrón del club.'}</p>
     ${cartelAlta()}
-    ${(S.hallado && S.hallado.mail && !S.hallado.deMentira) ? `
+    ${(ALTA_DE_PRUEBA && S.hallado && S.hallado.mail && !S.hallado.deMentira) ? `
     <div class="card" style="border-color:var(--acc);padding:13px">
       <div class="row" style="align-items:flex-start"><div class="ico">${ico('✉️')}</div>
       <div style="min-width:0">
@@ -4572,7 +4622,7 @@ function vOnboard(){
       </div></div>
     </div>` : ''}
     <div class="card">
-      ${hayNombre()?'':`
+      ${(hayNombre() || !ALTA_DE_PRUEBA)?'':`
       <div class="lbl">Tu nombre</div>
       <input value="${esc(S.nombreIn||'')}" placeholder="Nombre y apellido" autocomplete="name"
         oninput="S.nombreIn=this.value"
@@ -4580,10 +4630,10 @@ function vOnboard(){
         border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:15px">
       <div class="dim2" style="font-size:11px;margin-bottom:14px">Es lo que ven los del grupo
       en la tarjeta compartida.</div>`}
-      <div class="lbl">Email</div>
+      ${ALTA_DE_PRUEBA ? `<div class="lbl">Email</div>
       <input value="${esc(S.email||'')}" placeholder="nombre@correo.com" inputmode="email" oninput="S.email=this.value"
         style="width:100%;margin:6px 0 14px;padding:14px;border-radius:12px;background:var(--nav);
-        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:15px">
+        border:1px solid var(--line);color:var(--txt);font-family:inherit;font-size:15px">` : ''}
       <div class="lbl">Clave</div>
       <input type="password" value="" placeholder="Al menos 8 caracteres" oninput="evalClave(this.value)"
         style="width:100%;margin:6px 0 6px;padding:14px;border-radius:12px;background:var(--nav);
@@ -4594,13 +4644,13 @@ function vOnboard(){
       <div class="dim2" style="font-size:11px;margin-top:5px">
         Sin reglas de mayúsculas ni símbolos. Lo que la hace fuerte es que sea larga:
         <b style="color:var(--dim)">mipaloesundriver</b> es mejor que <b style="color:var(--dim)">Tr1sq!</b></div>
-      <div class="sep"></div>
+      ${ALTA_DE_PRUEBA ? `<div class="sep"></div>
       <div class="row"><div class="ico">${ico('📱')}</div><div style="min-width:0">
         <div style="font-weight:600;font-size:13px">¿Preferís sin clave?</div>
         <div class="dim2" style="font-size:11px">Te mandamos un código al email cada vez que entrás.
         No hay clave que recordar ni que te puedan robar.</div></div></div>
       <button class="btn ghost sm" style="margin-top:10px" onclick="entrarConCodigo()">
-        Entrar con código, sin clave</button>
+        Entrar con código, sin clave</button>` : ''}
     </div>
     <button class="btn" onclick="crearCuenta()">Crear la cuenta</button>
     <div class="dim2" style="font-size:11px;text-align:center;margin-top:10px">
@@ -5470,6 +5520,7 @@ function seguirDesdeTipo(){
 function buscarPadron(){
   const d=(S.dni||'').replace(/\D/g,'');
   if(d.length<7){toast('Poné tu DNI completo');return;}
+  if(!ALTA_DE_PRUEBA) return buscarPadronDeVerdad(d, false);
   const p = buscarEnPadron(d);
   if(!p){ S.padronEstado='nopadron'; render(); toast('Ese DNI no figura en el padrón'); return; }
   if(p.cuenta){ S.padronEstado='usado'; S.hallado=p; render(); toast('Ese DNI ya tiene una cuenta'); return; }
@@ -5481,8 +5532,94 @@ function buscarPadron(){
   toast(ALTA_DE_PRUEBA ? 'Así se vería · el código todavía no se manda'
                        : `Código enviado a ${p.mail?tapar(p.mail):taparTel(p.tel)}`);
 }
+/* ---- el alta de verdad (v29) ----
+   El teléfono le pide el código a la Function del alta, que lo manda al mail
+   que el club ya tiene y devuelve sólo {estado, pista}. Después el código se
+   verifica, se crea la cuenta y se entra con tres funciones de la base:
+   codigo_verificar, cuenta_crear y entrar (padron.sql). */
+async function pedirCodigoAlClub(dni){
+  const r = await fetch(ALTA.url, { method:'POST',
+    headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ dni }) });
+  let b = null; try{ b = await r.json(); }catch(_){}
+  if(!b || !b.estado || b.estado === 'error') throw new Error('alta ' + r.status);
+  return b;
+}
+async function buscarPadronDeVerdad(d, reenvio){
+  if(S.buscando) return;
+  S.buscando = true; render();
+  try{
+    const b = await pedirCodigoAlClub(d);
+    if(reenvio && b.estado !== 'codigo'){
+      /* Pasado el límite la base contesta lo mismo que para un DNI que no
+         existe. A quien ya recibió un código no le decimos "no figurás". */
+      toast('Ya pediste varios códigos · esperá un rato y probá de nuevo');
+      return;
+    }
+    S.hallado = { dni: d, pista: b.pista || null };
+    S.padronEstado = b.estado; S.codigo = ''; TICKET = null;
+    toast({ codigo: `Código enviado a ${b.pista || 'tu mail'}`,
+            usado: 'Ese DNI ya tiene una cuenta',
+            sincontacto: 'El club no tiene tu mail cargado',
+            nopadron: 'Ese DNI no figura en el padrón' }[b.estado] || 'Probá de nuevo');
+  }catch(e){
+    toast('No pudimos pedir el código · probá de nuevo en un rato');
+  }finally{ S.buscando = false; render(); }
+}
+function reenviarCodigo(){
+  if(ALTA_DE_PRUEBA){ dibujo('reenviar el código'); return; }
+  return buscarPadronDeVerdad(S.hallado && S.hallado.dni, true);
+}
+async function verificarDeVerdad(){
+  const cod = (S.codigo||'').replace(/\D/g,'');
+  let r;
+  try{ r = await rpc('codigo_verificar', { p_dni: S.hallado.dni, p_codigo: cod }); }
+  catch(e){ toast('Sin conexión · probá de nuevo'); return; }
+  if(!r || !r.ok || !r.ticket){ toast('Ese código no sirve · revisalo o pedí otro'); return; }
+  TICKET = r.ticket;
+  S.padronEstado = 'verificado'; S.padronOk = true; render();
+  toast('✅ Código correcto');
+}
+/* Lo que devuelven cuenta_crear y entrar: llave, nombre, apellido, socio, mail. */
+function usarCuenta(r, dni){
+  CUENTA = { dni, llave: r.llave }; guardarCuenta();
+  ponerNombre(`${r.nombre || ''} ${r.apellido || ''}`);
+  if(r.socio){ S.user.socio = r.socio; S.nsocio = r.socio; }
+  if(r.mail) S.email = r.mail;
+  S.dni = dni;
+}
+async function crearCuentaDeVerdad(){
+  if((S.clave||0)<8){toast('La clave necesita al menos 8 caracteres');return;}
+  if(S.claveOk===false){toast(S.claveMsg);return;}
+  if(!TICKET || !S.hallado){ toast('Volvé a pedir el código'); S.onb=2; reiniciarBusqueda(); return; }
+  let r;
+  try{ r = await rpc('cuenta_crear', { p_dni: S.hallado.dni, p_ticket: TICKET, p_clave: CLAVE_TXT }); }
+  catch(e){ toast('Sin conexión · probá de nuevo'); return; }
+  if(!r || !r.ok){
+    const err = (r && r.error) || 'no se pudo crear la cuenta';
+    toast(err.charAt(0).toUpperCase() + err.slice(1));
+    if(/código/.test(err)){ TICKET = null; S.onb = 2; reiniciarBusqueda(); }
+    return;
+  }
+  TICKET = null; CLAVE_TXT = '';
+  usarCuenta(r, S.hallado.dni);
+  S.onb = 4; render(); toast('Cuenta creada');
+}
+async function entrarSocio(){
+  const dni = S.hallado && S.hallado.dni;
+  if(!dni){ reiniciarBusqueda(); return; }
+  if(CLAVE_TXT.length < 8){ toast('Poné tu clave'); return; }
+  let r;
+  try{ r = await rpc('entrar', { p_dni: dni, p_clave: CLAVE_TXT }); }
+  catch(e){ toast('Sin conexión · probá de nuevo'); return; }
+  if(!r || !r.ok){ toast('No coinciden el DNI y la clave'); return; }
+  CLAVE_TXT = '';
+  usarCuenta(r, dni);
+  toast(`Hola, ${(r.nombre || '').split(' ')[0] || 'bienvenido'}`);
+  skipOnb();
+}
 function verificarCodigo(){
   if((S.codigo||'').replace(/\D/g,'').length<6){toast('Poné los 6 dígitos del código');return;}
+  if(!ALTA_DE_PRUEBA) return verificarDeVerdad();
   S.padronEstado='verificado'; S.padronOk=true;
   /* Con padrón de verdad, el nombre verificado ES tu nombre: lo copiamos acá y
      no hay que escribirlo. Hoy el padrón es de mentira, así que la persona lo
@@ -5497,7 +5634,7 @@ function verificarCodigo(){
   render();
   toast(ALTA_DE_PRUEBA ? 'Así se vería · todavía no se verifica nada' : '✅ Identidad verificada');
 }
-function reiniciarBusqueda(){ S.padronEstado=null; S.padronOk=false; S.hallado=null; S.codigo=''; render(); }
+function reiniciarBusqueda(){ S.padronEstado=null; S.padronOk=false; S.hallado=null; S.codigo=''; TICKET=null; CLAVE_TXT=''; render(); }
 /* Claves: nos importa el largo, no las mayúsculas ni los símbolos.
    Las reglas de composición hacen que la gente ponga Trisquelia1! y se la olvide.
    Lo único que bloqueamos son las claves obvias. Nunca guardamos el texto de la
@@ -5510,6 +5647,7 @@ const CLAVES_OBVIAS = ['12345678','123456789','contraseña','password','trisquel
 function evalClave(v){
   const t = String(v||''), bajo = t.toLowerCase();
   S.clave = t.length;
+  if(!ALTA_DE_PRUEBA) CLAVE_TXT = t;
   if(t.length === 0){ S.claveOk=false; S.claveMsg='Elegí una clave.'; }
   else if(t.length < 8){ const f = 8-t.length;
     S.claveOk=false; S.claveMsg = f===1 ? 'Le falta un carácter.' : `Le faltan ${f} caracteres.`; }
@@ -5539,6 +5677,7 @@ function pintarVentaja(){
   if(b) b.textContent = v;
 }
 function crearCuenta(){
+  if(!ALTA_DE_PRUEBA) return crearCuentaDeVerdad();
   /* El socio ya puso su nombre en el paso del padrón; el invitado no pasa por
      ahí, así que se lo pedimos acá. Sin nombre no se sigue: es el dato que
      después ven los otros tres del grupo en la tarjeta. */
@@ -8129,6 +8268,7 @@ S.booked = {};
    pregunta al servidor, que es lo que puede tardar. */
 cargarClub();
 cargarComision();
+cargarCuenta();
 cargarClima();
 cargarVueltas();
 /* Accesos directos del ícono: si mantenés apretada la app en la pantalla

@@ -710,7 +710,8 @@ siguen exactamente las mismas reglas —RLS sin políticas, `revoke all`, todo p
 `security definer`, borrado lógico— así que no hace falta volver a dibujarlos para entenderlos:
 
 - **`padron.sql`** · `padron`, `cuentas`, `codigos`, `pedidos`. El alta de socios. Construido y
-  probado, esperando que salga el mail del código.
+  probado; desde la v29 la Function que manda el mail está en `alta-funcion/`, apagada hasta que
+  la comisión apruebe guardar los datos.
 - **`club.sql`** · `comision`, `cancha`, `avisos`. El panel: quién tiene acceso a qué, el estado
   de la cancha y las novedades. **Andando desde la v21.**
 
@@ -907,6 +908,28 @@ app que juega sin señal y sincroniza cada seis segundos no se notan.
   yardas de la tarjeta desde el tee; en el panel va primero lo que funciona y los dibujos juntos
   bajo "Lo que viene"; el inicio dice "Empezar" y el alta de socio queda como secundaria.
 - **El bloque "Apuestas del grupo" sigue igual a propósito**: se decide con Mauro.
+
+**La v29 (16/12/2026): el alta de verdad, lista pero apagada.** Mauro eligió que la cuenta del
+socio sea **DNI y el mail del padrón** (sin SMS). Está todo armado y probado contra un Postgres
+local, pero no se prende hasta que la comisión dé el OK para guardar DNI, mail y teléfono:
+- **`alta-funcion/`** · la Neon Function del alta (`index.mjs`). Recibe `{dni}`, llama a
+  `codigo_pedir()` con el rol `alta_funcion` (lo crea `alta-funcion/rol.sql`: puede llamar a esa
+  función y a nada más; se crea con SQL y no desde la consola, que lo metería en
+  `neon_superuser`), manda el código por Brevo **al mail que tiene el club** y devuelve sólo
+  `{estado, pista}`. Sólo atiende pedidos de `https://mmdomina.github.io`. Un socio que sólo
+  tiene teléfono sale como `sincontacto`. Los pasos para instalarla están en `alta-funcion/LEEME.md`.
+- **`padron/preparar-padron.py`** · arma el `.sql` de carga (`padron_cargar` por socio) desde la
+  planilla del club. Se niega a escribir dentro de un repositorio. `.gitignore` deja afuera
+  `*.csv`, `*.xlsx` y `padron-carga*.sql`. El CSV de ejemplo tiene datos inventados.
+- **La app**: `const ALTA = { url: '' }` y `ALTA_DE_PRUEBA = !ALTA.url`. **Mientras la dirección
+  esté vacía todo sigue siendo la maqueta**, así que la v29 se puede subir sin prender nada. Con
+  la dirección: el código se pide a la Function, se verifica con `codigo_verificar`, la cuenta
+  se crea con `cuenta_crear` (nombre, socio y mail salen del padrón; el usuario es el DNI) y un
+  DNI que ya tiene cuenta entra con `entrar`. La cuenta queda en `trisquelia_cuenta` (DNI y
+  llave). La clave y el ticket viven sólo en memoria (`CLAVE_TXT`, `TICKET`), nunca en `S`.
+- **Pruebas**: `pruebas/altafunciontest.js` (46 ✓, Function + base local + app de punta a punta,
+  con un cartero de mentira) y `pruebas/altamaquetatest.js` (10 ✓, la maqueta sin cambios).
+- **No está hecho**: "Olvidé la clave" y "No fui yo" siguen siendo dibujos; el código por SMS.
 
 **Lo próximo, en orden:**
 

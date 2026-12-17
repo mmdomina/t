@@ -1,0 +1,8 @@
+Nro Socio;Apellido;Nombres;DNI;Email;Celular
+11;PÉREZ;JUAN CARLOS;70.000.001;juanperez@ejemplo.test;
+12;Gómez;Ana;70000002;;+54 9 2302 400001
+13;O'Brien;Luis;70000003;luis@ejemplo.test;400002
+14;Díaz;Eva;70000004;eva(arroba)ejemplo.test;
+15;Sin Datos;Nadie;70000005;;
+;Mal;DNI;123;x@ejemplo.test;
+16;Repetido;Juan;70000001;otro@ejemplo.test;

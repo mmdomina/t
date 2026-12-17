@@ -1,0 +1,9 @@
+# Datos personales de socios (ley 25.326): nunca al repositorio.
+*.csv
+!padron/ejemplo.csv
+padron-carga*.sql
+*.xlsx
+*.xls
+.env
+.env.*
+node_modules/
