@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnóstico del servidor · Trisquelia</title>
+<body style="font-family:system-ui,sans-serif;padding:16px;line-height:1.4">
+<h3>Diagnóstico del servidor</h3>
+<p>Prueba de solo lectura: pide el estado de la cancha de tres maneras y muestra qué contesta Neon. No guarda nada.</p>
+<pre id="o" style="white-space:pre-wrap;font-size:13px;background:#f3f3f3;padding:10px">Probando…</pre>
+<script>
+const API='https://ep-calm-salad-b8bd5cxb.apirest.c-14.us-east-1.aws.neon.tech/neondb/rest/v1';
+const AUTH='https://ep-calm-salad-b8bd5cxb.neonauth.c-14.us-east-1.aws.neon.tech/neondb/auth';
+const o=document.getElementById('o'); const L=[]; const out=s=>{L.push(s);o.textContent=L.join('\n');};
+async function prueba(nombre, f){
+  const t0=performance.now();
+  try{ const r=await f(); let b=''; try{ b=(await r.text()).slice(0,200);}catch(e){}
+    out(`${nombre}: HTTP ${r.status} (${Math.round(performance.now()-t0)} ms) ${b}`);
+  }catch(e){ out(`${nombre}: ERROR ${e.name}: ${e.message} (${Math.round(performance.now()-t0)} ms)`); }
+}
+(async()=>{
+  o.textContent=''; out('origen: '+location.origin+' · '+new Date().toISOString());
+  let tok='';
+  try{ const r=await fetch(AUTH+'/token/anonymous',{headers:{Accept:'application/json'}}); const d=await r.json(); tok=d.token||''; out('1 token: HTTP '+r.status+(tok?' ok':' sin token')); }
+  catch(e){ out('1 token: ERROR '+e.name+': '+e.message); }
+  const body=JSON.stringify({p_club:'trisquelia',p_desde:null,p_socio:false});
+  await prueba('2 igual que la app (POST json + token)', ()=>fetch(API+'/rpc/club_estado',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+tok},body}));
+  await prueba('3 sin token (POST json)', ()=>fetch(API+'/rpc/club_estado',{method:'POST',headers:{'Content-Type':'application/json'},body}));
+  await prueba('4 pedido simple (sin preflight)', ()=>fetch(API+'/rpc/club_estado',{method:'POST',headers:{'Content-Type':'text/plain'},body}));
+  await prueba('5 GET con token', ()=>fetch(API+'/rpc/club_estado?p_club=trisquelia',{headers:{'Authorization':'Bearer '+tok}}));
+  out('listo');
+})();
+</script>
