@@ -7119,11 +7119,21 @@ async function entrar(fn, args, codigo){
     render();
     toast(`Estás en la ronda ${codigo}`);
   }catch(e){
-    S.uniendo = false; NUBE_ESTADO.error = e.message; render();
+    S.uniendo = false; NUBE_ESTADO.error = motivoFalla(e); render();
     toast(/demasiadas rondas/.test(e.detalle || '')
       ? 'Se abrieron muchas rondas en la última hora · probá en un rato'
-      : 'No se pudo conectar. Probá de nuevo');
+      : 'No se pudo conectar · ' + motivoFalla(e) + ' · probá de nuevo');
   }
+}
+/* v30: el cartel decía siempre "No se pudo conectar" y no había forma de saber
+   si el corte era la señal, el token o la Data API. Ahora dice cuál, en pocas
+   palabras, y lo mismo queda en el diagnóstico de Perfil. */
+function motivoFalla(e){
+  const m = String((e && e.message) || '');
+  if(/^token/.test(m)) return 'no llegó el permiso del servidor (' + m + ')';
+  if(/^servidor \d+/.test(m)) return m + (e.detalle ? ': ' + e.detalle.slice(0, 80) : '');
+  if(e && e.name === 'TypeError') return 'sin conexión con el servidor';
+  return m.slice(0, 80) || 'error desconocido';
 }
 function salirRonda(){
   /* Si quedan anotaciones sin mandar, salir las deja sin mandar. Decirlo:

@@ -931,6 +931,11 @@ local, pero no se prende hasta que la comisión dé el OK para guardar DNI, mail
   con un cartero de mentira) y `pruebas/altamaquetatest.js` (10 ✓, la maqueta sin cambios).
 - **No está hecho**: "Olvidé la clave" y "No fui yo" siguen siendo dibujos; el código por SMS.
 
+**La v30 (20/12/2026)**, chica: en la prueba del 19/12 "Abrir una ronda" falló con "No se pudo conectar.
+Probá de nuevo" en la cancha, y desde el servidor no se veía nada (ninguna ronda nueva, `ronda_abrir`
+anda como `anonymous`). El cartel ahora dice el motivo (`motivoFalla()`: sin conexión, token, o
+"servidor NNN" con el mensaje) y lo mismo queda en el diagnóstico de Perfil. Prueba: `pruebas/v30fallatest.js`.
+
 **Lo próximo, en orden:**
 
 1. **Jugar 18 hoyos con el modo prueba prendido.** Es el paso que sigue pendiente desde el
