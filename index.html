@@ -186,16 +186,19 @@ td.name{text-align:left;font-weight:600;font-size:13px}
    segundos, una mano y un guante puesto. Por eso los bloques van sin la
    tarjeta que los envolvía —16px de padding arriba y abajo por bloque, siete
    bloques— y el botón de guardar queda pegado abajo, siempre alcanzable. */
-.bloque{margin:0 0 10px;background:var(--card);border-radius:var(--r);padding:12px 12px 13px;
-  box-shadow:0 1px 2px rgba(16,35,26,.06),0 6px 18px rgba(16,35,26,.05)}
-.bloque > .lbl{margin-bottom:8px}
+.bloque{margin:0 0 12px}
+.bloque > .lbl{margin-bottom:6px}
+/* v31: los bloques siguen sin tarjeta a propósito. Con la tarjeta blanca de
+   la maqueta el panel dejaba de entrar sin scroll en un teléfono de 360×640
+   (lo midió cierretest). El estilo nuevo llega por los botones: redondeados
+   y lo elegido en verde lleno. */
 .guardar{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(to bottom, transparent, var(--bg) 22%)}
 /* En un teléfono viejo y corto (un SE de 568px) no hay forma de que entre
    todo sin bajar de 44px, que no se negocia. Se aprietan los aires, y lo que
    queda de scroll no toca el botón de guardar: por eso está pegado abajo. */
 @media (max-height:660px){
-  .bloque{margin:0 0 7px;padding:9px 10px 10px}
+  .bloque{margin:0 0 8px}
   .guardar{padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 }
 
