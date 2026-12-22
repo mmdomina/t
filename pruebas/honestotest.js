@@ -366,7 +366,7 @@ const tocar = (p, texto) => p.evaluate(t => {
   {
     const ronda = { codigo:'ABCDEF', yo:'Socio_Prueba-AAAAAA', llave:'llave-del-telefono', anot:{}, cola:[], desde:null, marcoA:'Ana_Gomez-BBBBBB',
       jugadores:[ { id:'Socio_Prueba-AAAAAA', nombre:'Socio Prueba', iniciales:'SP', marca_a:'Ana_Gomez-BBBBBB' },
-                  { id:'Ana_Gomez-BBBBBB', nombre:'<img src=x onerror="window.__pwn=1">Ana Gómez', iniciales:'AG', marca_a:'Socio_Prueba-AAAAAA' } ] };
+                  { id:'Ana_Gomez-BBBBBB', nombre:'<img src=x onerror=__pwn=1>Ana Gómez', iniciales:'AG', marca_a:'Socio_Prueba-AAAAAA' } ] };
     const t = await telefono(b, { ronda, socio: Object.assign({}, SOCIO, { torneo:true, playing:true, marco:1, meMarca:2,
       R:{ scores:{ 1:4 }, putts:{ 1:2 }, fw:{}, gir:{}, shots:{}, bunker:{}, penal:{} } }) });
     errores.push(...t.errores);
