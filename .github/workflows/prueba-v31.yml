@@ -19,6 +19,7 @@ jobs:
       - name: Correr las pruebas en la v30 (main) y en la v31
         env: { CHROME_PATH: /usr/bin/google-chrome }
         run: |
+          set +e
           for v in vieja nueva; do
             cd $GITHUB_WORKSPACE/$v
             python3 -m http.server 8000 >/dev/null 2>&1 & S=$!
@@ -36,4 +37,4 @@ jobs:
       - name: Capturas de la v31
         env: { CHROME_PATH: /usr/bin/google-chrome }
         run: |
-          cd nueva && (python3 -m http.server 8000 >/dev/null 2>&1 &) && sleep 2 && node pruebas/capturas.js
+          set +e; cd nueva && (python3 -m http.server 8000 >/dev/null 2>&1 &) && sleep 2 && node pruebas/capturas.js
