@@ -936,6 +936,28 @@ Probá de nuevo" en la cancha, y desde el servidor no se veía nada (ninguna ron
 anda como `anonymous`). El cartel ahora dice el motivo (`motivoFalla()`: sin conexión, token, o
 "servidor NNN" con el mensaje) y lo mismo queda en el diagnóstico de Perfil. Prueba: `pruebas/v30fallatest.js`.
 
+La causa de fondo de la v30 apareció el mismo día: Neon Auth tenía vacía la lista de dominios de
+confianza y no le contestaba a `mmdomina.github.io`. Se agregó con el sí de Mau. **Si la app vuelve a
+"no conectar", mirar primero esa lista.**
+
+**La v31 (22/12/2026)**, estilo nuevo, el de la maqueta que Mau eligió (lienzo "Trisquelia ·
+propuesta de diseño", referente Hole19). Sólo cambia el aspecto, no la lógica:
+- Jugar: el plano en verde oscuro (`--mapa`), la distancia en una tarjeta blanca flotante (fondo
+  arriba, centro de 62px, frente abajo), las pastillas de arriba oscuras y **una sola barra abajo**:
+  `#barra` ahora tiene adentro `.bj` con las flechas, el número del hoyo grande, cómo vas y el botón
+  **Anotar** (antes estaba en `.barraJugar`, que se borró). Los selectores que usa `playtest` siguen
+  iguales (`#barra .fl:first-child`, `:last-child`, `.mid .h`) y la barra sigue pegada al menú.
+- En todas: tarjetas sin borde con sombra (el borde queda transparente para que los avisos lo
+  pinten), botones redondos, lo elegido (`.chip.on`) en verde lleno, birdie en círculo azul lleno y
+  bogey en cuadrado naranja.
+- **El panel de anotar sigue sin tarjetas por bloque a propósito**: con tarjetas no entraba sin
+  scroll en 360×640 y 375×667 (`cierretest`). El estilo llega por los botones.
+- Pruebas corridas en un runner de GitHub (Chrome del runner, rama temporal): 18 archivos, mismo
+  resultado que la v30. En las dos fallan igual 1 de `nubetest` (pedir el token solo) y 5 de
+  `honestotest` (el nombre de quien te marca): **vienen de antes, no de la v31**; quedan por revisar.
+- Las imágenes satelitales (Esri World Imagery) quedaron para más adelante: hace falta que Mau cree
+  una cuenta gratis de ArcGIS Location Platform. La maqueta está en el lienzo, tablero 4.
+
 **Lo próximo, en orden:**
 
 1. **Jugar 18 hoyos con el modo prueba prendido.** Es el paso que sigue pendiente desde el
