@@ -364,9 +364,9 @@ const tocar = (p, texto) => p.evaluate(t => {
   /* ══ 10 · El torneo con la ronda del grupo, con nombres de verdad ══════ */
   console.log('\n10. En torneo con la ronda compartida, los nombres son los del grupo');
   {
-    const ronda = { codigo:'ABCDEF', yo:'yo', llave:'llave-del-telefono', anot:{}, cola:[], desde:null, marcoA:'otro',
-      jugadores:[ { id:'yo', nombre:'Socio Prueba', iniciales:'SP', marca_a:'otro' },
-                  { id:'otro', nombre:'<img src=x onerror="window.__pwn=1">Ana Gómez', iniciales:'AG', marca_a:'yo' } ] };
+    const ronda = { codigo:'ABCDEF', yo:'Socio_Prueba-AAAAAA', llave:'llave-del-telefono', anot:{}, cola:[], desde:null, marcoA:'Ana_Gomez-BBBBBB',
+      jugadores:[ { id:'Socio_Prueba-AAAAAA', nombre:'Socio Prueba', iniciales:'SP', marca_a:'Ana_Gomez-BBBBBB' },
+                  { id:'Ana_Gomez-BBBBBB', nombre:'<img src=x onerror="window.__pwn=1">Ana Gómez', iniciales:'AG', marca_a:'Socio_Prueba-AAAAAA' } ] };
     const t = await telefono(b, { ronda, socio: Object.assign({}, SOCIO, { torneo:true, playing:true, marco:1, meMarca:2,
       R:{ scores:{ 1:4 }, putts:{ 1:2 }, fw:{}, gir:{}, shots:{}, bunker:{}, penal:{} } }) });
     errores.push(...t.errores);
@@ -454,10 +454,10 @@ const tocar = (p, texto) => p.evaluate(t => {
     /* El nombre de tu marcador lo escribe él. Con HTML adentro, el aviso del
        cruce lo ejecutaba en TU teléfono, con la llave del panel a mano. */
     const malo = '<img src=x onerror="window.__pwn=1">Ana';
-    const ronda = { codigo:'ABCDEF', yo:'yo', llave:'llave-del-telefono', cola:[], desde:null, marcoA:'otro',
-      anot:{ 'yo|otro|1': { ronda:'ABCDEF', de:'yo', por:'otro', hoyo:1, golpes:5 } },
-      jugadores:[ { id:'yo', nombre:'Socio Prueba', iniciales:'SP', marca_a:'otro' },
-                  { id:'otro', nombre: malo, iniciales:'AG', marca_a:'yo' } ] };
+    const ronda = { codigo:'ABCDEF', yo:'Socio_Prueba-AAAAAA', llave:'llave-del-telefono', cola:[], desde:null, marcoA:'Ana_Gomez-BBBBBB',
+      anot:{ 'Socio_Prueba-AAAAAA|Ana_Gomez-BBBBBB|1': { ronda:'ABCDEF', de:'Socio_Prueba-AAAAAA', por:'Ana_Gomez-BBBBBB', hoyo:1, golpes:5 } },
+      jugadores:[ { id:'Socio_Prueba-AAAAAA', nombre:'Socio Prueba', iniciales:'SP', marca_a:'Ana_Gomez-BBBBBB' },
+                  { id:'Ana_Gomez-BBBBBB', nombre: malo, iniciales:'AG', marca_a:'Socio_Prueba-AAAAAA' } ] };
     const t = await telefono(b, { ronda, socio: Object.assign({}, SOCIO, { torneo:true, playing:true, hole:1,
       R:{ scores:{ 1:4 }, putts:{ 1:2 }, fw:{}, gir:{}, shots:{}, bunker:{}, penal:{} } }) });
     errores.push(...t.errores);
