@@ -1,0 +1,39 @@
+name: prueba-v31 (temporal, se borra)
+on:
+  push:
+    branches: [prueba-v31]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: nueva }
+      - uses: actions/checkout@v4
+        with: { path: vieja, ref: main }
+      - name: Instalar Playwright (usa el Chrome del runner)
+        run: |
+          cd nueva && npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1 >/dev/null 2>&1
+          cp -r node_modules ../vieja/ && cp pruebas/capturas.js ../vieja/pruebas/ 2>/dev/null || true
+      - name: Correr las pruebas en la v30 (main) y en la v31
+        env: { CHROME_PATH: /usr/bin/google-chrome }
+        run: |
+          for v in vieja nueva; do
+            cd $GITHUB_WORKSPACE/$v
+            python3 -m http.server 8000 >/dev/null 2>&1 & S=$!
+            node pruebas/mocksupabase.js >/dev/null 2>&1 & M=$!
+            sleep 2
+            for t in bugs test-pwa playtest pruebatest nubetest exportar-test copiatest ubicaciontest cierretest teetest canchatest identidadtest formatest paneltest afueratest vueltatest honestotest instalartest; do
+              [ -f pruebas/$t.js ] || continue
+              out=$(timeout 300 node pruebas/$t.js 2>&1)
+              okc=$(echo "$out" | grep -c '✓'); mal=$(echo "$out" | grep -c '✗')
+              echo "RES $v $t ok=$okc mal=$mal"
+              echo "$out" | grep '✗' | sed "s/^/MAL $v $t /" | head -20
+            done
+            kill $S $M; sleep 1
+          done
+      - name: Capturas de la v31
+        env: { CHROME_PATH: /usr/bin/google-chrome }
+        run: |
+          cd nueva && (python3 -m http.server 8000 >/dev/null 2>&1 &) && sleep 2 && node pruebas/capturas.js
