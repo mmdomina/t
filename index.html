@@ -26,7 +26,7 @@
      todo con fondo oscuro, todo con borde, nada que respire. Se juega
      al aire libre y con sol de frente, donde el blanco se lee mejor.
      `--ink` es el color del TEXTO SOBRE el acento, no un fondo. */
-  --bg:#f4f6f2; --bg2:#eaeee7; --card:#ffffff; --card2:#ffffffcc;
+  --bg:#f4f6f3; --bg2:#eaeee7; --card:#ffffff; --card2:#ffffffcc;
   --line:#dde4dc; --txt:#10231a; --dim:#4a5d51; --dim2:#667a6f;
   --acc:#1e6b47; --acc2:#17563a; --gold:#a97a06; --red:#c0392b; --blue:#1f5fa9;
   --ink:#ffffff; --tint:#e5efe8; --nav:#ffffff; --hair:#eaefe8; --rojo:#c8202e;
@@ -35,7 +35,9 @@
   --malBg:#fdeceb; --malLn:#f0bbb4;
   --ojoBg:#fdf1e7; --ojoLn:#eec9a4; --ojoIco:#f8dfc6;
   --okBg:#e7f4ec; --okLn:#a2d5b8;
-  --r:18px;
+  --r:22px;
+  /* v31: el plano del hoyo va en verde oscuro, como en la maqueta */
+  --mapa:#1d4a34; --mapa2:#163d2b;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:#e6eae2;color:var(--txt);
@@ -81,7 +83,11 @@ h2{font-size:17px;font-weight:700;margin:22px 0 10px;letter-spacing:-.01em}
 h3{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--dim);
   text-transform:uppercase;letter-spacing:.08em}
 p{margin:0 0 8px;color:var(--dim)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+/* v31: las tarjetas sin borde y con una sombra suave. El borde queda
+   transparente y no en cero para que los avisos que lo pintan (dorado,
+   verde) se sigan viendo. */
+.card{background:var(--card);border:1px solid transparent;border-radius:var(--r);padding:16px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(16,35,26,.06),0 6px 18px rgba(16,35,26,.05)}
 .row{display:flex;align-items:center;gap:12px}
 .between{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -97,12 +103,12 @@ p{margin:0 0 8px;color:var(--dim)}
 .pill.gold{background:var(--avisoBg);color:var(--gold);border:1px solid var(--avisoLn)}
 .pill.blue{background:#e6eff9;color:var(--blue)}
 .pill.red{background:var(--malBg);color:var(--red)}
-.btn{display:block;width:100%;padding:15px;border-radius:14px;border:0;cursor:pointer;
+.btn{display:block;width:100%;padding:16px;border-radius:999px;border:0;cursor:pointer;
   font-family:inherit;font-size:15px;font-weight:700;background:var(--acc2);color:var(--ink);
   transition:transform .1s,filter .15s}
 .btn:active{transform:scale(.98)}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
-.btn.sm{padding:10px 12px;font-size:13px;border-radius:11px;
+.btn.sm{padding:10px 14px;font-size:13px;border-radius:999px;
   min-height:44px;display:flex;align-items:center;justify-content:center}
 .sep{height:1px;background:var(--line);margin:14px 0}
 .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--acc2),var(--acc));
@@ -116,7 +122,7 @@ p{margin:0 0 8px;color:var(--dim)}
 /* ---------- play / hole ---------- */
 .holehdr{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;
   background:var(--nav);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.arrow{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+.arrow{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid #d5ddd8;
   color:var(--txt);font-size:18px;cursor:pointer;font-family:inherit}
 .arrow:disabled{opacity:.3}
 .dist{text-align:center}
@@ -126,10 +132,12 @@ p{margin:0 0 8px;color:var(--dim)}
    usa caminando, con guante y con sol de frente. El `min-height` gana sobre el
    padding que cada sitio pone en su `style=`, así que alcanza con escribirlo
    acá y no hay que tocar los ochenta y pico de lugares donde se usa. */
-.chip{padding:9px 6px;border-radius:11px;border:1px solid var(--line);background:var(--card);
+.chip{padding:9px 6px;border-radius:14px;border:1px solid var(--line);background:var(--card);
   color:var(--dim);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center;
   min-height:44px;min-width:44px}
-.chip.on{background:var(--tint);border-color:var(--acc2);color:var(--acc)}
+/* v31: lo elegido va lleno, en el verde del club: con sol de frente un
+   borde finito no se distingue. */
+.chip.on{background:var(--acc);border-color:var(--acc);color:#ffffff}
 
 /* ---------- table ---------- */
 table{width:100%;border-collapse:collapse;font-size:12px}
@@ -140,9 +148,9 @@ td.name{text-align:left;font-weight:600;font-size:13px}
 .sq{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;
   border-radius:6px;font-weight:800}
 .eagle{background:#e9c46a;color:#2a2005;border-radius:50%}
-.birdie{background:#1e6b4714;color:var(--acc);border-radius:50%;border:1px solid var(--acc)}
-.bogey{background:#fbe9e7;color:#a83f32}
-.dbogey{background:#f7d5d0;color:var(--red)}
+.birdie{background:#1f5fa8;color:#ffffff;border-radius:50%}
+.bogey{background:transparent;color:var(--txt);border:2px solid #c46a12}
+.dbogey{background:transparent;color:var(--txt);border:2px solid #c46a12;box-shadow:0 0 0 2px #fff,0 0 0 4px #c46a12}
 
 /* ---------- misc ---------- */
 .slot{padding:11px 8px;border-radius:11px;border:1px solid var(--line);background:var(--card);
@@ -178,15 +186,16 @@ td.name{text-align:left;font-weight:600;font-size:13px}
    segundos, una mano y un guante puesto. Por eso los bloques van sin la
    tarjeta que los envolvía —16px de padding arriba y abajo por bloque, siete
    bloques— y el botón de guardar queda pegado abajo, siempre alcanzable. */
-.bloque{margin:0 0 12px}
-.bloque > .lbl{margin-bottom:6px}
+.bloque{margin:0 0 10px;background:var(--card);border-radius:var(--r);padding:12px 12px 13px;
+  box-shadow:0 1px 2px rgba(16,35,26,.06),0 6px 18px rgba(16,35,26,.05)}
+.bloque > .lbl{margin-bottom:8px}
 .guardar{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));
   background:linear-gradient(to bottom, transparent, var(--bg) 22%)}
 /* En un teléfono viejo y corto (un SE de 568px) no hay forma de que entre
    todo sin bajar de 44px, que no se negocia. Se aprietan los aires, y lo que
    queda de scroll no toca el botón de guardar: por eso está pegado abajo. */
 @media (max-height:660px){
-  .bloque{margin:0 0 8px}
+  .bloque{margin:0 0 7px;padding:9px 10px 10px}
   .guardar{padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
 }
 
@@ -233,42 +242,50 @@ td.name{text-align:left;font-weight:600;font-size:13px}
    pantalla. Ahora el plano se queda con todo lo que sobra y el botón que se
    toca en cada hoyo está siempre abajo, al alcance del pulgar. */
 
-.jugar{height:100%;display:flex;flex-direction:column}
+.jugar{height:100%;display:flex;flex-direction:column;background:var(--mapa)}
+/* el plano llega hasta la barra del hoyo, sin la franja clara del fondo */
+#screen:has(.jugar){padding-bottom:0}
 
 /* el plano se queda con todo el alto que sobra.
    El dibujo es angosto y alto (un hoyo visto desde arriba) y el contenedor es
    más ancho, así que el fondo del contenedor va del mismo verde que el rough:
    el dibujo se centra y los costados siguen siendo cancha, sin barras. */
-.mapa{position:relative;background:#7e9f60;overflow:hidden}
+.mapa{position:relative;background:var(--mapa);overflow:hidden}
 .jugar .mapa{flex:1 1 auto;min-height:190px}
 .jugar .mapa svg{width:100%;height:100%;display:block}
 .mapa .over{position:absolute;display:flex;gap:6px;z-index:2}
 .mapa .over.tl{top:10px;left:12px;flex-direction:column;align-items:flex-start;gap:5px}
-.mapa .over.tr{top:0;right:0}
+.mapa .over.tr{top:12px;right:12px}
 
 /* la chapita de arriba a la izquierda: qué hoyo estás jugando */
-.chapa{background:var(--card);border-radius:12px;padding:6px 11px;font-size:12.5px;
-  font-weight:600;color:var(--txt);box-shadow:0 2px 9px rgba(16,35,26,.18);white-space:nowrap}
+.chapa{background:rgba(10,30,20,.74);border-radius:999px;padding:8px 14px;font-size:13.5px;
+  font-weight:600;color:#ffffff;white-space:nowrap;backdrop-filter:blur(3px)}
 .chapa b{font-weight:800}
-.chapa.suave{font-size:11.5px;color:var(--dim);font-weight:700}
+.chapa.suave{font-size:12px;color:#d6e9dd;font-weight:700;padding:6px 12px}
+/* las pastillas del GPS y del clima, sobre el plano oscuro */
+.mapa .over.tl .pill{background:rgba(10,30,20,.74);color:#9fd8b8;padding:6px 12px;font-size:11.5px}
+.mapa .over.tl .pill.gold{background:var(--avisoBg);color:var(--gold)}
 
-/* LA distancia, colgada del borde de arriba */
-.dists{flex-direction:column;align-items:flex-end;gap:0;background:var(--card);
-  border-radius:0 0 0 20px;padding:9px 15px 10px 19px;box-shadow:0 2px 14px rgba(16,35,26,.2)}
-.dists .k{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
-  color:var(--acc)}
-.dists .v{font-weight:800;letter-spacing:-.035em;line-height:.95;font-size:56px;
+/* LA distancia: una tarjeta blanca flotando sobre el plano (v31, maqueta
+   del 20/12). Fondo arriba, centro enorme, frente abajo: el mismo orden en
+   que están en la cancha mirando desde la bola. */
+.dists{display:flex;flex-direction:column;gap:3px;width:136px;background:var(--card);
+  border-radius:22px;padding:13px 15px 12px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.dists .k{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--acc);margin-top:3px}
+.dists .v{font-weight:800;letter-spacing:-.04em;line-height:.95;font-size:62px;
   font-variant-numeric:tabular-nums;color:var(--txt)}
-.dists .fb{display:flex;gap:13px;font-size:11.5px;font-weight:600;color:var(--dim);margin-top:3px}
-.dists .fb b{font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums}
+.dists .fr{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;
+  font-weight:600;color:var(--dim)}
+.dists .fr b{font-weight:800;font-size:18px;color:var(--txt);font-variant-numeric:tabular-nums}
 
 /* la columna de botones, como el riel de Hole19 */
 /* anclado ABAJO y no al medio: arriba se le montaba encima al número, que es
    lo único que el jugador mira de verdad. */
 .riel{position:absolute;right:12px;bottom:44px;z-index:2;
   display:flex;flex-direction:column;gap:7px}
-.riel button{width:52px;min-height:52px;border-radius:15px;border:0;background:var(--card);
-  box-shadow:0 2px 10px rgba(16,35,26,.2);color:var(--txt);font-family:inherit;font-size:9px;
+.riel button{width:52px;min-height:52px;border-radius:18px;border:0;background:var(--card);
+  box-shadow:0 4px 14px rgba(0,0,0,.25);color:var(--txt);font-family:inherit;font-size:9px;
   font-weight:800;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:3px;cursor:pointer;padding:5px 2px}
 .riel button svg{width:19px;height:19px;stroke:var(--acc);fill:none;stroke-width:1.9;
@@ -282,25 +299,17 @@ td.name{text-align:left;font-weight:600;font-size:13px}
 .palo .det{flex:1;min-width:0;font-size:12px;line-height:1.35;color:var(--dim)}
 .palo .fl{color:var(--dim2);font-size:17px;flex:0 0 auto}
 .palo.flota{position:absolute;left:12px;bottom:26px;z-index:2;width:auto;max-width:58%;
-  background:var(--card);border-color:transparent;padding:10px 13px;
-  box-shadow:0 2px 12px rgba(16,35,26,.2)}
+  background:var(--card);border-color:transparent;padding:10px 14px;border-radius:18px;
+  box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .palo.flota .cual{font-size:17px}
 .palo.flota .det{font-size:11.5px}
 
 /* de dónde sale el número: el renglón que nunca miente. Va pegado al número y
    no al pie del plano, que ya tiene su propia aclaración sobre el dibujo. */
 .over.tr{flex-direction:column;align-items:flex-end}
-.over.tr .u{max-width:190px;text-align:right;padding:6px 15px 0 0;font-size:10.5px;
-  font-weight:700;line-height:1.35;color:#1d3016}
+.over.tr .u{max-width:170px;text-align:right;padding:7px 4px 0 0;font-size:10.5px;
+  font-weight:700;line-height:1.35;color:#e4f1e8;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 
-/* la barra de abajo: el score del hoyo y el botón que se toca en cada hoyo */
-.barraJugar{flex:0 0 auto;display:flex;align-items:center;gap:12px;background:var(--card);
-  border-top:1px solid var(--line);padding:9px 14px 10px}
-.barraJugar .sc{flex:0 0 auto;text-align:center;min-width:58px}
-.barraJugar .sc .k{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--dim2)}
-.barraJugar .sc .v{font-size:32px;font-weight:800;line-height:1.05;letter-spacing:-.03em}
-.barraJugar .btn{margin:0;flex:1 1 auto}
 /* el aviso del GPS, pegado abajo del plano: es lo que separa una distancia
    medida de una estimada, y no puede quedar escondido */
 .avisoGps{flex:0 0 auto;font-size:12px;line-height:1.45;padding:9px 14px;
@@ -308,16 +317,26 @@ td.name{text-align:left;font-weight:600;font-size:13px}
 .avisoGps.calmo{background:var(--tint);border-top-color:var(--line);color:var(--dim)}
 
 /* barra fija del hoyo, entre la pantalla y el menú */
-#barra{flex:0 0 auto;display:none;align-items:stretch;background:var(--nav);
-  border-top:1px solid var(--line)}
-#barra.on{display:flex}
-#barra .fl{width:54px;flex:0 0 auto;background:transparent;border:0;color:var(--txt);
-  font-size:24px;font-family:inherit;cursor:pointer}
-#barra .fl:disabled{opacity:.25}
+/* v31: la barra del hoyo es una pastilla blanca sobre el verde del plano,
+   como en la maqueta: flechas, el número del hoyo grande, cómo vas, y el
+   botón de anotar, todo al alcance del pulgar. Sigue pegada al menú. */
+#barra{flex:0 0 auto;display:none;background:var(--mapa);padding:6px 10px 8px}
+#barra.on{display:block}
+#barra .bj{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:26px;
+  padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#barra .fl{width:46px;height:46px;flex:0 0 auto;border-radius:50%;background:var(--card);
+  border:1px solid #d5ddd8;color:var(--txt);font-family:inherit;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0}
+#barra .fl svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round}
+#barra .fl:disabled{opacity:.3}
 #barra .mid{flex:1;min-width:0;background:transparent;border:0;color:var(--txt);
-  font-family:inherit;cursor:pointer;padding:9px 4px;text-align:center}
-#barra .mid .h{font-size:15px;font-weight:800;letter-spacing:-.01em}
-#barra .mid .s{font-size:10.5px;color:var(--dim2);margin-top:1px}
+  font-family:inherit;cursor:pointer;padding:2px 2px;text-align:left;min-height:46px}
+#barra .mid .h{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+#barra .mid .h small{font-size:13px;font-weight:700;color:var(--dim);letter-spacing:0}
+#barra .mid .s{font-size:12px;color:var(--dim);margin-top:2px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#barra .anotar{flex:0 0 auto;width:auto;margin:0;padding:0 18px;height:46px;font-size:15px}
 
 /* las hojas que se abren desde la pantalla de jugar */
 #hoja{position:absolute;inset:0;z-index:60;display:none}
@@ -2385,17 +2404,17 @@ function holeSVG(h){
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;min-height:190px;display:block">
     <defs>
       <linearGradient id="fw${h}" x1="0" y1="1" x2="0" y2="0">
-        <stop offset="0" stop-color="#aed086"/><stop offset="1" stop-color="#bedd95"/></linearGradient>
-      <radialGradient id="gr${h}"><stop offset="0" stop-color="#e2f4b4"/><stop offset="1" stop-color="#cfe89f"/></radialGradient>
+        <stop offset="0" stop-color="#2f7a50"/><stop offset="1" stop-color="#3b8c5d"/></linearGradient>
+      <radialGradient id="gr${h}"><stop offset="0" stop-color="#6cc48c"/><stop offset="1" stop-color="#4fae73"/></radialGradient>
       <linearGradient id="ag${h}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#8fc3e0"/><stop offset="1" stop-color="#6ba3c9"/></linearGradient>
+        <stop offset="0" stop-color="#3a7fb3"/><stop offset="1" stop-color="#2b6c9e"/></linearGradient>
     </defs>
-    <rect width="${W}" height="${H}" fill="#7e9f60"/>
+    <rect width="${W}" height="${H}" fill="#1d4a34"/>
 
     <!-- rough -->
     <path d="M${100-anc-15} ${base+18} Q ${cx-anc-21} ${(base+gy)/2} ${100-anc-7} ${gy+16}
              L ${100+anc+7} ${gy+16} Q ${cx+anc+21} ${(base+gy)/2} ${100+anc+15} ${base+18} Z"
-          fill="#6d8e51" opacity=".85"/>
+          fill="#245a3f" opacity=".9"/>
     <!-- fairway -->
     <path d="M${100-anc} ${base+10} Q ${cx-anc} ${(base+gy)/2} ${100-anc*0.72} ${gy+20}
              L ${100+anc*0.72} ${gy+20} Q ${cx+anc} ${(base+gy)/2} ${100+anc} ${base+10} Z"
@@ -2403,11 +2422,11 @@ function holeSVG(h){
 
     ${c.casas?`<g opacity=".5">${[0,1,2,3,4].map(k=>{
       const y=gy+26+k*40, x=c.casas==='der'?W-13:6;
-      return `<rect x="${x}" y="${y}" width="9" height="7" rx="1.4" fill="#b3a99c"/>`;}).join('')}</g>`:''}
+      return `<rect x="${x}" y="${y}" width="9" height="7" rx="1.4" fill="#7f9187"/>`;}).join('')}</g>`:''}
     ${c.camino?`<path d="M${W-10} ${gy} L${W-16} ${H}" stroke="#cbb894" stroke-width="4" opacity=".6"/>`:''}
     ${c.ob?`<line x1="8" y1="${gy-19}" x2="${W-8}" y2="${gy-19}" stroke="#ffffff"
        stroke-width="1" stroke-dasharray="2 4" opacity=".8"/>
-      <text x="${W-10}" y="${gy-23}" fill="#3f5540" font-size="4" text-anchor="end"
+      <text x="${W-10}" y="${gy-23}" fill="#cfe3d6" font-size="4" text-anchor="end"
        font-family="sans-serif">fuera de límites</text>`:''}
 
     <!-- obstáculos, ubicados por yardas desde el tee -->
@@ -2415,23 +2434,24 @@ function holeSVG(h){
       const y=yPos(z.d), x=lado(z.lado*0.72, y);
       return z.t==='a'
         ? `<ellipse cx="${x}" cy="${y}" rx="${z.w}" ry="${z.w*0.62}" fill="url(#ag${h})"/>
-           <ellipse cx="${x}" cy="${y}" rx="${z.w}" ry="${z.w*0.62}" fill="none" stroke="#4d87ae" stroke-width=".6" opacity=".7"/>`
-        : `<ellipse cx="${x}" cy="${y}" rx="${z.w}" ry="${z.w*0.6}" fill="#e0cda0"/>`;
+           <ellipse cx="${x}" cy="${y}" rx="${z.w}" ry="${z.w*0.62}" fill="none" stroke="#1f557d" stroke-width=".6" opacity=".7"/>`
+        : `<ellipse cx="${x}" cy="${y}" rx="${z.w}" ry="${z.w*0.6}" fill="#e9dcb0"/>`;
     }).join('')}
 
     <!-- bunkers del green -->
     ${(c.gb||[]).map(g=>{
       const a=g.a*Math.PI/180;
       return `<ellipse cx="${(100+(rxG+9)*Math.cos(a)).toFixed(1)}" cy="${(gy+(ryG+6)*Math.sin(a)).toFixed(1)}"
-        rx="${8*g.r}" ry="${5.4*g.r}" fill="#e0cda0"/>`;}).join('')}
+        rx="${8*g.r}" ry="${5.4*g.r}" fill="#e9dcb0"/>`;}).join('')}
 
     <!-- green -->
     <ellipse cx="100" cy="${gy}" rx="${rxG.toFixed(1)}" ry="${ryG.toFixed(1)}"
              transform="${rotG}" fill="url(#gr${h})"/>
     <ellipse cx="100" cy="${gy}" rx="${rxG.toFixed(1)}" ry="${ryG.toFixed(1)}"
-             transform="${rotG}" fill="none" stroke="#7fbb8e" stroke-width=".7" opacity=".45"/>
-    <circle cx="100" cy="${gy+2}" r="2.4" fill="#24331f"/>
-    <path d="M100 ${gy+2} v-17 l10 4.5 -10 4.5" fill="#c8202e" stroke="#c8202e" stroke-width="1"/>
+             transform="${rotG}" fill="none" stroke="#9fd8b8" stroke-width=".7" opacity=".5"/>
+    <circle cx="100" cy="${gy+2}" r="2.4" fill="#ffffff"/>
+    <path d="M100 ${gy+2} v-17" stroke="#ffffff" stroke-width="1"/>
+    <path d="M100 ${gy-15} l10 4.5 -10 4.5 Z" fill="#f2a33a"/>
 
     <!-- las salidas, cada una a su distancia real -->
     ${CLUB.tees.filter(t=>yardaDe(t,h)!=null).map(t=>{
@@ -2442,8 +2462,8 @@ function holeSVG(h){
       const col = t.id==='mixta' ? (h<=9?'#f5f5f5':'#3b82f6') : t.c;
       return `<g opacity="${act?1:.5}">
         <rect x="${(x-(act?11:8)).toFixed(1)}" y="${y.toFixed(1)}" width="${act?22:16}" height="${act?7:5}" rx="2.5"
-              fill="${col}" stroke="#24331f80" stroke-width=".6"/>
-        <text x="${(x+(act?16:13)).toFixed(1)}" y="${(y+(act?6:5)).toFixed(1)}" fill="${act?'#12220f':'#2b3f24'}"
+              fill="${col}" stroke="#0b1f15" stroke-width=".6"/>
+        <text x="${(x+(act?16:13)).toFixed(1)}" y="${(y+(act?6:5)).toFixed(1)}" fill="${act?'#ffffff':'#cfe3d6'}"
               font-size="${act?4.6:4}" font-family="sans-serif" font-weight="${act?'700':'400'}">
           ${nom} ${v}</text></g>`;}).join('')}
 
@@ -2452,9 +2472,9 @@ function holeSVG(h){
       return `<line x1="${lado(-1,y)}" y1="${y}" x2="${lado(1,y)}" y2="${y}"
         stroke="#ffffff" stroke-width=".8" stroke-dasharray="3 3" opacity=".5"/>
       <circle cx="${lado(1,y)}" cy="${y}" r="2.6" fill="#ffffff" opacity=".95"/>
-      <text x="${lado(1,y)+6}" y="${y+3}" fill="#12220f" font-size="4.2" font-family="sans-serif">150</text>`;})():''}
+      <text x="${lado(1,y)+6}" y="${y+3}" fill="#ffffff" font-size="4.2" font-family="sans-serif">150</text>`;})():''}
 
-    <text x="8" y="${H-8}" fill="#2f4429" font-size="4.4" font-family="sans-serif">
+    <text x="8" y="${H-8}" fill="#b9d6c4" font-size="4.4" font-family="sans-serif">
       cancha ${CLUB.fisico[h-1]} · ${F ? 'largo, green y salidas medidos' : 'forma aproximada'} ·
       ancho y obstáculos a ojo</text>
   </svg>`;
@@ -2802,10 +2822,10 @@ function vPlay(){
 
     <div class="over tr">
      <div class="dists">
+      <div class="fr"><span>Fondo</span><b id="dBack">${g.back ?? '—'}</b></div>
       <div class="k">Al centro</div>
       <div class="v" id="dMid">${g.mid ?? '—'}</div>
-      <div class="fb"><span>frente <b id="dFront">${g.front ?? '—'}</b></span>
-        <span>fondo <b id="dBack">${g.back ?? '—'}</b></span></div>
+      <div class="fr"><span>Frente</span><b id="dFront">${g.front ?? '—'}</b></div>
      </div>
      <div class="u" id="dUnid">${textoUnidad(g)}</div>
     </div>
@@ -2837,12 +2857,8 @@ function vPlay(){
   ${g.sinMedir?`<div class="avisoGps calmo">
     Sin distancias en este hoyo: falta la medición y el GPS todavía no enganchó.</div>`:''}
 
-  <div class="barraJugar">
-    <div class="sc"><div class="k">Tu score</div>
-      <div class="v ${sc!==undefined?'acc':''}">${sc ?? '–'}</div></div>
-    <button class="btn" onclick="abrirCierre(${h})">
-      ${sc!==undefined ? 'Corregir el hoyo' : 'Terminar el hoyo'}</button>
-  </div>
+  ${/* v31: el score del hoyo y el botón de anotar pasaron a la barra del
+       hoyo (pintarBarra), como en la maqueta: una sola pastilla abajo. */ ''}
   </div>`;
 }
 
@@ -2855,15 +2871,22 @@ function pintarBarra(){
   const jugando = S.tab === 'play' && !S.cerrando;
   b.className = jugando ? 'on' : '';
   if(!jugando){ b.innerHTML = ''; return; }
-  const h = S.hole;
-  b.innerHTML = `
-    <button class="fl" onclick="mv(-1)" ${h===1?'disabled':''} aria-label="Hoyo anterior">‹</button>
-    <button class="mid" onclick="abrirHoja('hoyos')">
-      <div class="h">Hoyo ${h} · Par ${par(h)}</div>
-      <div class="s">valuación ${COURSE.holes[h-1].hcp} · ${yards(h) ?? '—'} yds ·
-        ${teeDelHoyo(h)} · tocá para saltar</div>
+  const h = S.hole, sc = R.scores[h], n = played().length;
+  const flecha = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  /* Debajo del número, lo que el jugador quiere saber de un vistazo: cuánto
+     hizo en este hoyo si ya lo anotó, y cómo va en la vuelta. */
+  const como = sc!==undefined ? `Anotaste ${sc}${n?' · vas '+fmtPar(toPar()):''}`
+    : n ? `Vas ${fmtPar(toPar())} · ${n} ${n===1?'hoyo':'hoyos'}`
+    : `Par ${par(h)} · ${yards(h) ?? '—'} yds · tocá para saltar`;
+  b.innerHTML = `<div class="bj">
+    <button class="fl" onclick="mv(-1)" ${h===1?'disabled':''} aria-label="Hoyo anterior">${flecha('M15 5l-7 7 7 7')}</button>
+    <button class="mid" onclick="abrirHoja('hoyos')" aria-label="Saltar a otro hoyo">
+      <div class="h">${String(h).padStart(2,'0')} <small>· Par ${par(h)}</small></div>
+      <div class="s">${como}</div>
     </button>
-    <button class="fl" onclick="mv(1)" ${h===S.vuelta?'disabled':''} aria-label="Hoyo siguiente">›</button>`;
+    <button class="btn anotar" onclick="abrirCierre(${h})">${sc!==undefined ? 'Corregir' : 'Anotar'}</button>
+    <button class="fl" onclick="mv(1)" ${h===S.vuelta?'disabled':''} aria-label="Hoyo siguiente">${flecha('M9 5l7 7-7 7')}</button>
+  </div>`;
 }
 
 /* ---------- LAS HOJAS ----------
