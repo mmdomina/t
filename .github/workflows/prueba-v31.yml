@@ -1,0 +1,38 @@
+name: comision y permisos (temporal, se borra)
+on:
+  push:
+    branches: [prueba-v31]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      pg:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: pw }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Servidor (Postgres local, no Neon)
+        env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: pw }
+        run: |
+          set +e
+          createdb t
+          for f in esquema.sql esquema.sql pruebas/esquematest.sql padron.sql padron.sql pruebas/altatest.sql club.sql club.sql pruebas/clubtest.sql esquema.sql pruebas/limitestest.sql; do
+            out=$(psql -X -d t -v ON_ERROR_STOP=0 -f $f 2>&1)
+            echo "SQL $f ok=$(echo "$out" | grep -c '✓') mal=$(echo "$out" | grep -c '✗') err=$(echo "$out" | grep -c 'ERROR')"
+            echo "$out" | grep -E '✗|ERROR' | sed "s|^|MAL $f |" | head -15
+          done
+      - name: App (panel y permisos)
+        env: { CHROME_PATH: /usr/bin/google-chrome }
+        run: |
+          set +e
+          npm init -y >/dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i playwright@1 >/dev/null 2>&1
+          (python3 -m http.server 8000 >/dev/null 2>&1 &) ; sleep 2
+          for t in paneltest identidadtest afueratest honestotest bugs; do
+            out=$(timeout 300 node pruebas/$t.js 2>&1)
+            echo "RES $t ok=$(echo "$out" | grep -c '✓') mal=$(echo "$out" | grep -c '✗')"
+            echo "$out" | grep '✗' | sed "s/^/MAL $t /" | head -15
+          done
